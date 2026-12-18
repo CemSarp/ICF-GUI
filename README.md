@@ -24,89 +24,17 @@ everything — without remembering a single `sinfo`, `sbatch` or `squeue` flag.
 
 ---
 
-## 🆕 New in 0.7.0
+## 🆕 New in 0.8.0
 
-- 🧪 **GPU Workbench.** A tab on every project: start one GPU session, save your build/test/run
-  commands as tasks (Makefile targets are suggested), press **Run**, and see *Queued → Running →
-  Succeeded/Failed* with the exit code and output a few seconds after it is printed. Compiler errors
-  from nvcc, GCC and Clang link to their line in the editor; the editor gets **Save & Build** /
-  **Save & Test**. Recent runs can be compared side by side. Works for any project, not one course.
-  → [GPU Workbench](docs/USER_GUIDE.md#gpu-workbench)
-- 🔀 **Choose the head node** on the sign-in screen: **icf** or **icf2**, so you can still get in when
-  one is down. Each has its own host-key check; a password saved for one is not sent to the other.
+- 🔒 **VPN at sign-in.** Off campus, the Informatics gateway only answers through a VPN. The app now
+  notices this *before* sending any password and offers **Connect VPN and sign in**: it asks your
+  Tunnelblick to connect the School VPN, waits, and signs you in with what you already typed. On
+  campus, on eduroam or with a VPN already up, nothing changes. No Tunnelblick yet? It links the
+  Informatics setup guide. Your VPN password stays in Tunnelblick.
+  → [Connecting](docs/USER_GUIDE.md#connecting)
 
-## New in 0.6.1
-
-- 📖 **A calmer Handbook**: a readable document column, contents that follow where you are, search that
-  stays in reach and highlights every match (⌘F), and *Start here* shortcuts.
-
-## New in 0.6.0
-
-- 📖 **Handbook.** A searchable, complete reference inside the app: every screen, setting, job type,
-  state, limit and error message, plus how to run the MLS course work (CUDA tutorial, Homework 1, RAG).
-  **Save as Markdown…** exports it so you can give it to an AI assistant and ask anything about the
-  app. Also on the sign-in screen, and in this repository as [docs/HANDBOOK.md](docs/HANDBOOK.md).
-- 🔌 **First connect no longer times out.** The first sign-in after starting the app often failed
-  with a timeout and worked on the second or third try: ICF's first command after a new login can
-  take over 15 s, which was the limit. It now gets 60 s. → [what happened](docs/CHANGELOG.md)
-- 💻 **Head node terminal.** A **Terminal** screen is a real shell on the ICF login node, over the
-  connection the app already has: no second window, no second login. Set up conda environments,
-  `pip install`, move files, check `squeue`; prompts, Ctrl-C and colours work.
-  → [Terminal](docs/USER_GUIDE.md#terminal)
-- 📚 **Command library** beside it: environments, conda and pip, PyTorch, GPU checks, files, Slurm and
-  Git. *Insert* types a command at the prompt (you edit the `<brackets>` and press Enter); save your own.
-  Hide it or drag its edge to resize.
-- 📦 **Download whole folders** from ICF: packed on ICF, verified with SHA-256, unpacked on your Mac.
-- ↔️ **Collapsible sidebar**, and pages that use the full window width.
-
-## New in 0.5.1
-
-- 🧭 **A calmer New job.** Pick what to run from tiles (Python script, Shell script, Commands,
-  Notebook, GPU session), choose the file on ICF, and click a partition and GPU type with live free
-  counts. It starts empty each time, asks for 1 hour by default, and presets now keep the job type and
-  commands. → [Requesting a GPU](docs/USER_GUIDE.md#requesting-a-gpu-batch-jobs)
-- 🖥️ **GPU sessions.** Hold one GPU and send command blocks to it from the job's page (⌘↩), in the
-  same folder, without queueing again. It ends after the idle minutes you choose.
-  → [GPU sessions](docs/USER_GUIDE.md#gpu-sessions)
-- ⌨️ **Terminal commands and course batch files.** Run the lines you type (e.g. `nvcc` and a `.cu`
-  file) without writing a script, or pick a course `.sbatch` file and its settings are taken over.
-- 🐍 **Your project's environment, automatically.** Picking a file in a project fills in that
-  project's Python environment; conda environments work for Python script jobs.
-- 🚫 **Avoid nodes.** Skip a node that fails every job (SLURM `--exclude`). A job stopped before it
-  ran names its node and offers to avoid it. → [Avoiding a broken node](docs/USER_GUIDE.md#avoiding-a-broken-node)
-- 🔁 **Edit and run again**, **recent commands**, and **lines to look at** above a job's log
-  (failures, errors, tracebacks).
-- 📁 **Tidy logs.** SLURM logs go to an `icfcc-run` folder next to your code, and Projects can delete
-  old ones. **Rename** and **Unpack** (`.tar.gz`, `.zip`, …) work on files in Projects and Notebooks.
-- 🏠 **A Start screen**, one **Cluster** screen (Overview and Nodes tabs), and **Training runs** as a
-  tab of My Jobs.
-
-## New in 0.5
-
-- 📓 **Notebooks on a GPU** *(experimental)*. A Notebooks tab that reads like JupyterLab: run cells
-  one at a time on an Interactive-partition GPU with variables kept between cells, and see tables,
-  plots, progress bars and errors as they arrive. Jupyter keys and full screen (⌃⌘F). No notebook
-  server, port or token. → [Notebooks](docs/USER_GUIDE.md#notebooks)
-- ⚡ **CUDA, C++ and C cells.** Pick CUDA, C++ or C in a cell's menu (or start it with `%%cuda`,
-  `%%cpp`, `%%c`): it is compiled with `nvcc`/`g++`/`gcc` on the GPU node and run there.
-  → [Compiled cells](docs/USER_GUIDE.md#cuda-c-and-c-cells)
-- ▶️ **Run on GPU from the editor.** Python, CUDA, C++ and C files run on a GPU node with one click
-  (⌘⇧Enter), with arguments, and the output appears under the code — saved or not.
-
-## New in 0.4
-
-- ✏️ **Edit files on ICF, right in the app.** Python, C/C++, CUDA and Markdown with syntax colours,
-  other text files as plain text, and Jupyter notebooks as cells. A save replaces the file on ICF only
-  if nobody changed it since you opened it. → [Editing files](docs/USER_GUIDE.md#editing-files-in-the-app)
-- 🔑 **VS Code without password prompts.** Opt in once and VS Code reuses the app's signed-in
-  connection. Your password never leaves the app, and `~/.ssh/config` is never touched.
-  → [Sign VS Code in through this app](docs/USER_GUIDE.md#sign-vs-code-in-through-this-app-no-password-prompts)
-- 📄 **New file** in Project files creates a Python, notebook, CUDA, C/C++ or Markdown file and opens
-  it straight in the editor. Existing files are never overwritten.
-- 🚀 **One *New job* screen** for script jobs and training workflows, and **Runs** in the sidebar.
-- 🎨 **A cleaner, Apple-style look** across every screen.
-
-0.4.1 was a housekeeping release; see the [changelog](docs/CHANGELOG.md).
+Earlier releases (GPU Workbench, icf/icf2 choice, Terminal, Handbook, Notebooks, the editor, VS Code
+sign-in…) are in the [changelog](docs/CHANGELOG.md).
 
 ## ✨ What is it for?
 
@@ -116,12 +44,14 @@ worked. **ICF Control Center puts all of that in one window.**
 
 | | |
 |---|---|
+| 🔒 **VPN at sign-in** | Off campus, one click connects the School VPN through Tunnelblick and signs you in. Pick the head node, **icf** or **icf2**, if one is down. |
 | 📊 **See the cluster** | Every partition and GPU node, with **free / used / down** GPUs per type (RTX 2080 Ti, A6000, H200, MIG slices…), refreshed once a minute. |
 | 🚀 **New job** | A short form: pick a partition and GPU type, CPUs, RAM, time and your script. The app writes the `sbatch` script for you and shows it **before** anything is sent. |
 | 📋 **My Jobs** | Your queued, running and finished jobs, with why a job is waiting, exit codes and hints (timeout, out of memory, a broken node…). **Edit and run again** reopens New job exactly as a job was reviewed. |
 | 🖥️ **GPU sessions** | Hold one GPU and send command blocks to it from the app, without queueing again for each one. |
 | 📜 **Live logs** | Read your job's output and errors in the app, follow them while it runs, and jump to the lines worth looking at. Logs are kept in an `icfcc-run` folder next to your code. |
 | 🛑 **Cancel safely** | Cancel your own jobs, with a confirmation. Other people's jobs can't be touched. |
+| 🧪 **GPU Workbench** | A tab on every project: one GPU session, your build/test/run commands saved as tasks, **Run** with live status and exit codes, compiler errors that open the editor at the line, **Save & Build**. |
 | 🗂️ **Projects** | Browse your ICF home, create, rename and unpack files and folders, run a file on a GPU, clean up old job logs, and keep your recent projects one click away. |
 | ✏️ **Edit on ICF** | Code editor with syntax colours, search and ⌘S. Saves are checked, so they never silently overwrite someone else's change. **Run on GPU** runs a Python, CUDA, C++ or C file on a GPU node and shows its output. |
 | 📓 **Notebooks** *(experimental)* | Jupyter notebooks as a real notebook page: run cells one at a time on an Interactive-partition GPU, see tables, plots and errors as they arrive, Jupyter keys, full screen. Python, CUDA, C++ and C cells. No notebook server, port or token. |
@@ -214,11 +144,18 @@ open the editor at the line, and **Save & Build** in the editor.
 Requires an Apple Silicon Mac (M1 or newer) with macOS 13 or later, and an Informatics (DICE) account
 with ICF access.
 
+**Working off campus?** You need a VPN to reach ICF. Set it up once and the app connects it for you:
+install [Tunnelblick](https://computing.help.inf.ed.ac.uk/openvpn-mac-os), drop the School of
+Informatics OpenVPN configuration on its menu bar icon, and set your VPN password (`<UUN>/ovpn`) in
+the Password Portal. The University VPN works too: connect it yourself before signing in.
+
 ## 🚀 Quick start
 
 ```mermaid
 flowchart LR
     A[Open the app] --> B[Enter UUN + password]
+    B -.->|off campus| V[Connect VPN<br/>one click]
+    V -.-> C
     B --> C[Verify host keys<br/>first time only]
     C --> D[📊 Cluster]
     D --> E[🚀 New job]
@@ -233,6 +170,8 @@ flowchart LR
    Pick the head node, **icf** or **icf2** (if one is down, try the other).
    **No SSH setup is needed:** if your Mac has no `icf`/`icf2` entry in `~/.ssh/config`, the app goes
    through `student.ssh.inf.ed.ac.uk` for you. Already use SSH keys? Choose **Use existing SSH config / agent**.
+   **Off campus?** If the gateway doesn't answer, click **Connect VPN and sign in** (Tunnelblick asks for
+   your VPN password the first time).
 2. **Check the host keys** the first time. The app shows each server's fingerprint; compare it with
    the one Informatics publishes before accepting.
 3. **Look around.** **Cluster** shows each partition with its free GPUs; its *Nodes* tab lists every node.
@@ -266,8 +205,9 @@ flowchart LR
         App["ICF Control Center"] --> SSH["/usr/bin/ssh<br/>(your config and keys)"]
         KC[("macOS Keychain<br/>optional")] -.-> App
         VS["VS Code<br/>optional sharing"] -.-> SSH
+        TB["Tunnelblick<br/>off campus"] -.-> VPN
     end
-    SSH --> GW["student.ssh.inf.ed.ac.uk<br/>gateway"] --> ICF["icf login node"] --> SLURM[["SLURM scheduler"]]
+    SSH --> VPN{{"School VPN<br/>off campus only"}} --> GW["student.ssh.inf.ed.ac.uk<br/>gateway"] --> ICF["icf login node"] --> SLURM[["SLURM scheduler"]]
 ```
 
 - Uses **your Mac's OpenSSH** with normal host-key checking, never `sshpass` or "accept any key".
@@ -286,6 +226,10 @@ flowchart LR
 - **VS Code sharing is opt-in.** VS Code reuses the app's connection through a socket only your macOS
   user can reach; it is never given a password. The app shows both local changes (a VS Code-only ssh
   config and one `settings.json` key, backed up) before making them, and never edits `~/.ssh/config`.
+- **The VPN stays yours.** Before signing in, the app checks once whether the gateway answers (no SSH
+  traffic, no password). If not, **Connect VPN** asks Tunnelblick to connect one of *your* installed
+  configurations; macOS asks once whether the app may control Tunnelblick. Tunnelblick asks for and
+  keeps the VPN password; the app never sees it.
 - It's gentle on the cluster: one small query a minute while the window is visible, nothing while
   it's minimised, and the connection closes after 30 minutes of inactivity (unless VS Code or a
   notebook kernel is using it).
@@ -358,6 +302,9 @@ pnpm tauri build
 ```
 
 The `.app` lands in `backend/target/release/bundle/macos/`. It's ad-hoc signed (not notarized).
+Build output is large (`backend/target` grows to several GB): once you've copied the app out, clean up
+with `cargo clean` in `backend/` and `rm -rf frontend/dist`. [`scripts/release.sh`](scripts/release.sh)
+does this automatically when it finishes.
 For UI work without SSH, run `pnpm dev` and open <http://localhost:1420/dev/preview.html?state=demo>
 (or `?state=live` for projects, the editor, transfers and runs with synthetic data).
 
@@ -392,7 +339,7 @@ stub `sbatch`/`squeue`/`scancel`.
 3. On your Mac, at the tag: `git checkout vx.y.z && scripts/release.sh`. [`scripts/release.sh`](scripts/release.sh)
    checks that the three versions match the tag, builds the app, ad-hoc signs and verifies it, zips it with
    its SHA-256, and publishes the GitHub release with the changelog section as notes (`--draft` to review
-   it on GitHub first). Releases are built locally because GitHub's Apple Silicon runners were too often
+   it on GitHub first), then removes the build output. Releases are built locally because GitHub's Apple Silicon runners were too often
    unavailable.
 
 The full checklist is in [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
