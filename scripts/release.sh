@@ -9,6 +9,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Always remove the build output afterwards (also on failure): the release files live in $out.
+trap '(cd backend && cargo clean -q); rm -rf frontend/dist; echo "Removed build output (backend/target, frontend/dist)."' EXIT
+
 draft=()
 [ "${1:-}" = "--draft" ] && draft=(--draft)
 

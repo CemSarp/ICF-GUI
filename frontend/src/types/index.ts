@@ -19,6 +19,7 @@ export type ErrorCode =
   | 'NO_RESOURCE'
   | 'JOB_SUBMIT_UNCERTAIN'
   | 'CONFLICT'
+  | 'VPN_REQUIRED'
   | 'INTERNAL';
 
 export interface AppError {
@@ -27,6 +28,12 @@ export interface AppError {
 }
 
 export type AuthMode = 'agent' | 'password';
+
+/** Tunnelblick and its installed configurations (ADR-042). */
+export interface VpnStatus {
+  tunnelblickInstalled: boolean;
+  configurations: string[];
+}
 
 export interface HostKeyDecision {
   host: string;
