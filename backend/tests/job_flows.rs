@@ -60,8 +60,13 @@ async fn connected(mux: &[(&str, &str)]) -> (Connected, TempDir) {
         std::fs::write(&p, format!("#!/bin/sh\n{body}\n")).unwrap();
         std::fs::set_permissions(&p, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
     }
-    let env =
-        ConnectEnv { ssh_bin: ssh, askpass_exe: env!("CARGO_BIN_EXE_icf-control-center").into(), home: dir.clone(), connect_budget: Duration::from_secs(3) };
+    let env = ConnectEnv {
+        ssh_bin: ssh,
+        askpass_exe: env!("CARGO_BIN_EXE_icf-control-center").into(),
+        home: dir.clone(),
+        connect_budget: Duration::from_secs(3),
+        check_gateway: false,
+    };
     let profile = ConnectionProfile { auth_mode: AuthMode::Agent, username: "s1".into(), ..ConnectionProfile::default_icf() };
     let (_tx, rx) = watch::channel(false);
     let c = connect(&env, ConnectRequest { profile, secrets: FormSecrets::default(), remember: false, use_saved: false }, &NoStore, Arc::new(NoUi), rx)

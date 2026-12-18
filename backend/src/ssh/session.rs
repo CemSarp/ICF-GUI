@@ -147,6 +147,8 @@ pub struct ConnectEnv {
     pub home: PathBuf,
     /// Non-interactive time allowed for authentication (time spent on user prompts excluded).
     pub connect_budget: Duration,
+    /// Check that an Informatics gateway answers before ssh starts (off for tests: no real network).
+    pub check_gateway: bool,
 }
 
 pub struct Connected {
@@ -342,6 +344,11 @@ pub async fn connect(
     if let Some(jump) = default_gateway(&req.profile, &resolved) {
         req.profile.jump_host = jump;
         resolved = resolve(&env.ssh_bin, &cfg, &req.profile).await.map_err(fail)?;
+    }
+    if let Some((host, port)) = env.check_gateway.then(|| crate::vpn::gateway(&resolved)).flatten() {
+        if !crate::vpn::reachable(host, port).await {
+            return Err(fail(crate::vpn::unreachable_error(host)));
+        }
     }
     let ctl = dir.file("cm");
     let stderr_file = std::fs::File::create(dir.file("master.err")).map_err(|_| fail(AppError::internal("Cannot create log file")))?;

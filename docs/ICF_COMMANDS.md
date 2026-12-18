@@ -173,7 +173,7 @@ full-screen button; local only).
 | `connection_profile_save` | `saveProfile` | D | local |
 | `connection_inspect_ssh_config` | `inspectSshConfig` | D | local `ssh -G`, `ssh -V` |
 | `connection_status` | `status` | D | local |
-| `connection_test_and_login` | `login` | D | master login (§2.3) + `probe` |
+| `connection_test_and_login` | `login` | D | one TCP connect to an Informatics gateway (ADR-042), master login (§2.3) + `probe` |
 | `connection_cancel` | `cancel` | D | local (kills the app's ssh) |
 | `connection_answer_challenge` | `answerChallenge` | D | local (answers askpass) |
 | `connection_disconnect` | `disconnect` | D | `ssh -O exit` |
@@ -183,7 +183,9 @@ full-screen button; local only).
 | `cluster_get_node_detail` | `nodeDetail` | D | local (from the cached snapshot) |
 | `cluster_clear_cache` | `clearCache` | D | local |
 | `settings_get` / `settings_set_poll_interval` | `settings` / `setPollInterval` | D | local (45–600 s) |
-| `open_external` | `openExternal` | D | local `/usr/bin/open <one of 3 fixed URLs>` |
+| `open_external` | `openExternal` | D | local `/usr/bin/open <one of 4 fixed URLs>` |
+| `vpn_status` | `vpnStatus` | D | local (is `/Applications/Tunnelblick.app` there; `.tblk` names in Tunnelblick's two configuration folders) |
+| `vpn_connect` | `vpnConnect` | vpn.json | local `/usr/bin/osascript -e <fixed script> -- <installed configuration name>` (ADR-042) |
 | `handbook_save` | `handbookSave` | D | native macOS save panel, then writes the handbook bundled in the app (`docs/HANDBOOK.md`, fixed text) to the chosen file; nothing remote |
 
 ### Jobs — `backend/src/jobs/commands.rs`

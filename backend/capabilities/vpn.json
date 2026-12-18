@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "vpn",
+  "description": "VPN hand-off (ADR-042): ask the user's Tunnelblick to connect one of its installed configurations (user click only) and wait for it. Tunnelblick asks for and keeps the VPN password; the app never sees it.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "allow-vpn-connect"
+  ]
+}
