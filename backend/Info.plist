@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSAppleEventsUsageDescription</key>
+  <string>ICF Control Center asks Tunnelblick to connect the School VPN when you click Connect VPN. Your VPN password stays in Tunnelblick.</string>
+</dict>
+</plist>

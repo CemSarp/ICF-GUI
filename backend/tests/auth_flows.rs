@@ -77,6 +77,7 @@ fn fixture(scenario: &[&str]) -> Fixture {
             askpass_exe: env!("CARGO_BIN_EXE_icf-control-center").into(),
             home: dir.clone(),
             connect_budget: Duration::from_secs(3),
+            check_gateway: false,
         },
         dir,
     }
@@ -190,8 +191,13 @@ async fn cancel_mid_prompt_kills_processes_and_cleans_up() {
     let f = fixture(&["ask 123456 (s1@icf)\\x20Verification\\x20code:\\x20"]);
     let ui = Arc::new(ScriptUi::default()); // never answers
     let (tx, rx) = watch::channel(false);
-    let env =
-        ConnectEnv { ssh_bin: f.env.ssh_bin.clone(), askpass_exe: f.env.askpass_exe.clone(), home: f.env.home.clone(), connect_budget: f.env.connect_budget };
+    let env = ConnectEnv {
+        ssh_bin: f.env.ssh_bin.clone(),
+        askpass_exe: f.env.askpass_exe.clone(),
+        home: f.env.home.clone(),
+        connect_budget: f.env.connect_budget,
+        check_gateway: false,
+    };
     let ui2 = ui.clone();
     let task = tokio::spawn(async move {
         connect(&env, req(profile(AuthMode::Password), secrets(Some("x"), None, false), false, false), &Mem::default(), ui2, rx)

@@ -23,6 +23,8 @@ pub enum ErrorCode {
     JobSubmitUncertain,
     /// A file changed on ICF since it was opened; nothing was written.
     Conflict,
+    /// An Informatics gateway did not answer before sign-in: off campus this needs the VPN.
+    VpnRequired,
     Internal,
 }
 

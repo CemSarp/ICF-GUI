@@ -107,6 +107,7 @@ fn env(s: &Server) -> ConnectEnv {
         askpass_exe: env!("CARGO_BIN_EXE_icf-control-center").into(),
         home: s.dir.join("home"),
         connect_budget: Duration::from_secs(20),
+        check_gateway: false,
     }
 }
 

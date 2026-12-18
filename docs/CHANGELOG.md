@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- **VPN step at sign-in.** Off campus, the app notices the Informatics gateway is unreachable before
+  sending any password, and offers **Connect VPN and sign in**: it asks your Tunnelblick to connect the
+  School VPN, waits, and signs in with what you typed. Without Tunnelblick it links the setup guide.
+  The VPN password stays in Tunnelblick (ADR-042).
+
 ## [0.7.2] — 2026-11-17 · Live progress in notebooks
 
 ### Fixed

@@ -1202,6 +1202,7 @@ failure · Result copy-back failed · Cancelled · Unknown failure.
 | *Authentication failed* | Password, key or code not accepted | Check UUN/password; with a saved password, **Forget saved password** and type it again |
 | *Sign-in paused* | 3 failed attempts | Wait until the time shown |
 | *Host name could not be resolved* / *Network error* | DNS, network or VPN | Check the network and that `ssh icf` works in Terminal |
+| *Can't reach student.ssh.inf.ed.ac.uk* | Off campus without the VPN | Click **Connect VPN and sign in** (Tunnelblick), or connect another VPN and click Connect |
 | *Authenticated as 'x' but expected 'y'* | The SSH config logs in as another user | Fix the Username or your SSH config |
 | *Data stale* / *Refresh failed* / *The SLURM controller did not answer* | Scheduler or network problem | The last good data stays; retries back off automatically |
 | Job fails at once with no log, *SLURM stopped the job before it could run* | A broken node | **Avoid <node> in new jobs**; tell Informatics support |
