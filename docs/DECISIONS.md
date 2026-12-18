@@ -522,7 +522,7 @@ joins them; it adds no scheduler path, SSH path, editor or session system.
   `~/.ssh/config` hint now apply to either head node (alias equals hostname, no ProxyJump).
 
 ## ADR-042 — VPN hand-off to Tunnelblick
-*Status: accepted (unreleased), requested by the owner so students need not open a separate VPN app.*
+*Status: accepted (0.8.0), requested by the owner so students need not open a separate VPN app.*
 - **Why.** Off campus, `student.ssh.inf.ed.ac.uk` only answers through the University VPN or the
   School's OpenVPN (split tunnel, `uun/ovpn` + password, no MFA). Without it ssh waited out its
   20 s `ConnectTimeout` and showed a generic network error.

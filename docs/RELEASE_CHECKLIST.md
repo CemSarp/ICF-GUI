@@ -149,6 +149,17 @@
       the release workflow was removed): downloaded zip passes `shasum -a 256 -c` and
       `codesign --verify --deep --strict`, version 0.6.0
 
+## v0.8.0 (VPN at sign-in, ADR-042)
+
+- [x] Frontend gates: lint, typecheck, 193 UI tests, production build
+- [x] Rust gates: fmt, clippy `--all-targets -D warnings`, tests
+- [x] Versions agree: `frontend/package.json`, `backend/Cargo.toml` (+ `Cargo.lock`), `backend/tauri.conf.json`
+- [x] Packaged app carries `NSAppleEventsUsageDescription`
+- [ ] Live (owner): off campus without VPN, Connect says the gateway can't be reached within ~5 s
+- [ ] Live (owner): **Connect VPN and sign in** connects Tunnelblick (Automation prompt once) and signs in
+- [ ] Live (owner): on campus / VPN already up, sign-in is unchanged
+- [ ] Merged to `main`, tagged `v0.8.0`, released with `scripts/release.sh`
+
 ## v0.7.2 (live progress in notebooks, ADR-031)
 
 - [x] Frontend gates: lint, typecheck, 191 UI tests, production build
