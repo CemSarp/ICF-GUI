@@ -76,6 +76,42 @@ describe('login (V1-AC01, V1-AC03)', () => {
     expect(backend.count('connection_test_and_login')).toBe(1);
   });
 
+  it('offers the VPN when the gateway does not answer, then signs in with the same form', async () => {
+    let calls = 0;
+    backend.reset(DISCONNECTED, {
+      connection_test_and_login: () => {
+        calls += 1;
+        if (calls === 1) throw { code: 'VPN_REQUIRED', message: "Can't reach student.ssh.inf.ed.ac.uk." };
+        return DISCONNECTED;
+      },
+      vpn_status: () => ({ tunnelblickInstalled: true, configurations: ['IF1', 'AT1'] }),
+      vpn_connect: () => null,
+    });
+    renderApp();
+    await userEvent.type(await screen.findByLabelText('Password'), 'hunter2');
+    await userEvent.click(screen.getByRole('button', { name: 'Connect' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Connect VPN (IF1) and sign in' }));
+    await waitFor(() => expect(backend.count('connection_test_and_login')).toBe(2));
+    expect(backend.count('vpn_connect', (a) => a.configuration === 'IF1')).toBe(1);
+    const second = backend.calls.filter((c) => c.cmd === 'connection_test_and_login')[1]?.args.request;
+    expect(second).toMatchObject({ password: 'hunter2' });
+    expect(screen.getByLabelText('Password')).toHaveValue('');
+  });
+
+  it('points to the VPN setup guide when Tunnelblick is missing', async () => {
+    backend.reset(DISCONNECTED, {
+      connection_test_and_login: () => {
+        throw { code: 'VPN_REQUIRED', message: "Can't reach student.ssh.inf.ed.ac.uk." };
+      },
+      vpn_status: () => ({ tunnelblickInstalled: false, configurations: [] }),
+      open_external: () => null,
+    });
+    renderApp();
+    await userEvent.click(await screen.findByRole('button', { name: 'Connect' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Open the Informatics VPN setup guide' }));
+    expect(backend.count('open_external', (a) => a.target === 'inf_openvpn')).toBe(1);
+  });
+
   it('pauses sign-in after repeated failures', async () => {
     backend.reset({
       ...DISCONNECTED,

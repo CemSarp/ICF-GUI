@@ -17,6 +17,9 @@ const COMMANDS: &[&str] = &[
     "settings_set_poll_interval",
     "open_external",
     "handbook_save",
+    // VPN hand-off (ADR-042): status is a local read; connecting only via capabilities/vpn.json
+    "vpn_status",
+    "vpn_connect",
     // V2 jobs (read/local)
     "jobs_preview",
     "jobs_list_mine",

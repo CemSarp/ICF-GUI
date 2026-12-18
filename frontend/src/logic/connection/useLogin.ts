@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { api, errorMessage } from '../api';
+import { api, errorMessage, isAppError } from '../api';
 import { useNow } from '../persist';
-import type { AuthMode, ConnectionProfile, ConnectionStatus } from '../../types';
+import type { AuthMode, ConnectionProfile, ConnectionStatus, VpnStatus } from '../../types';
 
 /** ICF head (login) nodes; the backend accepts only these as `headNode`. */
 export const HEAD_NODES = ['icf', 'icf2'] as const;
@@ -21,6 +21,10 @@ export function useLogin(status: ConnectionStatus) {
   const [jumpHost, setJumpHost] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Set when the gateway did not answer before sign-in (VPN_REQUIRED); cleared by the next attempt.
+  const [vpn, setVpn] = useState<VpnStatus | null>(null);
+  const [vpnConfig, setVpnConfig] = useState('');
+  const [vpnBusy, setVpnBusy] = useState(false);
 
   const load = (ps: ConnectionProfile[], keep?: string) => {
     setProfiles(ps);
@@ -49,6 +53,7 @@ export function useLogin(status: ConnectionStatus) {
     if (!profile || connecting) return;
     setBusy(true);
     setError(null);
+    setVpn(null);
     // Hand secrets to the backend and drop them from UI state immediately.
     const pw = password;
     const gw = gatewayPassword;
@@ -79,6 +84,19 @@ export function useLogin(status: ConnectionStatus) {
       });
     } catch (err) {
       setError(errorMessage(err));
+      if (isAppError(err) && err.code === 'VPN_REQUIRED') {
+        // The gateway check runs before ssh starts, so nothing was sent: put the typed passwords
+        // back so the retry after the VPN connects needs no retyping.
+        setPassword(pw);
+        setGatewayPassword(gw);
+        api
+          .vpnStatus()
+          .then((v) => {
+            setVpn(v);
+            setVpnConfig((c) => (v.configurations.includes(c) ? c : (v.configurations[0] ?? '')));
+          })
+          .catch(() => setVpn({ tunnelblickInstalled: false, configurations: [] }));
+      }
       api
         .profiles()
         .then((ps) => load(ps, profile.id))
@@ -98,6 +116,22 @@ export function useLogin(status: ConnectionStatus) {
       setError(errorMessage(err));
     }
   };
+
+  /** Connect the chosen Tunnelblick configuration, then sign in again with the same form. */
+  const connectVpn = async () => {
+    if (!vpnConfig || vpnBusy) return;
+    setVpnBusy(true);
+    setError(null);
+    try {
+      await api.vpnConnect(vpnConfig);
+      setVpnBusy(false);
+      await connect();
+    } catch (err) {
+      setError(errorMessage(err));
+      setVpnBusy(false);
+    }
+  };
+  const openVpnGuide = () => void api.openExternal('inf_openvpn');
 
   const cancel = () => void api.cancel();
   const openDemo = () => void api.openDemo().catch((e) => setError(errorMessage(e)));
@@ -131,5 +165,11 @@ export function useLogin(status: ConnectionStatus) {
     forget,
     cancel,
     openDemo,
+    vpn,
+    vpnConfig,
+    setVpnConfig,
+    vpnBusy,
+    connectVpn,
+    openVpnGuide,
   };
 }

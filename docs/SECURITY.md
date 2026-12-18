@@ -1,7 +1,7 @@
 # Security design
 
-Covers the app as of 0.7.2, including the GPU Workbench (ADR-040) and the head node choice
-(ADR-041). Decisions and their reasons are in [DECISIONS.md](DECISIONS.md).
+Covers the app as of 0.8.0, including the GPU Workbench (ADR-040), the head node choice
+(ADR-041) and the VPN hand-off to Tunnelblick (ADR-042). Decisions and their reasons are in [DECISIONS.md](DECISIONS.md).
 
 ## Threat model in one paragraph
 
@@ -90,6 +90,7 @@ Login form ──invoke(JSON, in-process)──▶ Rust (Zeroizing<String>)
   | `file-mutations.json` | Everything that writes a file on ICF or this Mac: `projects_mkdir`, `files_write/create/delete/rename/unpack`, `logs_clean`, transfers (upload, download, retry, discard), VS Code settings and connection sharing |
   | `kernel-mutations.json` | Starting and driving an interactive kernel (ADR-031) |
   | `terminal-mutations.json` | The head node terminal (ADR-039) |
+  | `vpn.json` | Asking Tunnelblick to connect an installed VPN configuration (ADR-042) |
 - Remote commands are fixed scripts sent on stdin to `sh -s`; nothing from the UI is interpolated.
   The one exception is the Terminal screen (ADR-039): an interactive login shell on the head node,
   reached with `ssh -tt` over the existing master (BatchMode, no new login, forwarding still off).

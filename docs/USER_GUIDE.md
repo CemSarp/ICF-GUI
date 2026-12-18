@@ -30,6 +30,14 @@ a jump host typed under *Advanced* always takes precedence.
    first command. **Cancel** stops the attempt immediately. After 3 failed sign-ins the app pauses sign-in for 5
    minutes to protect your account from lockout.
 
+**Off campus you need the VPN.** The Informatics gateway only answers through the School VPN or the
+University VPN. If it doesn't answer, the app says so before sending any password and offers
+**Connect VPN and sign in**: it asks Tunnelblick to connect, waits, and signs you in with what you
+typed. Set up once: install [Tunnelblick](https://computing.help.inf.ed.ac.uk/openvpn-mac-os) and
+drop the School's OpenVPN configuration on its menu bar icon. Tunnelblick asks for your VPN password
+(`<UUN>/ovpn` and the password you set for it) and keeps it; this app never sees it. macOS asks once
+whether the app may control Tunnelblick. On another VPN already? Connect it and click Connect again.
+
 **Explore demo data** shows synthetic data (yellow *DEMO MODE* banner) without connecting.
 
 ## Start
@@ -515,6 +523,7 @@ connection closes.
 | Signed in, but ICF took more than 60 s to run its first command | ICF was slow to start your login. Connect again; the second try is usually fast. |
 | Authentication failed | Check UUN/password; if you use a saved password, Forget it and type it again. |
 | Host name could not be resolved / Network error | Check network/VPN and that `ssh icf` works in Terminal. |
+| Can't reach student.ssh.inf.ed.ac.uk | Off campus: connect the VPN (the app offers Tunnelblick). Nothing was sent. |
 | The SLURM controller did not answer | Cluster-side issue; last good data stays visible; retries back off automatically. |
 | VS Code opens but cannot connect | Check the VS Code card in Projects: Remote - SSH installed, and `~/.ssh/config` has `Host icf` with `ProxyJump` through the gateway. VS Code asks for its own password. |
 | "This folder's path contains spaces or special characters" | Rename the folder on ICF (letters, digits, `. _ - + @ = ,`); jobs need such paths. |

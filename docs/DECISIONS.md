@@ -521,6 +521,31 @@ joins them; it adds no scheduler path, SSH path, editor or session system.
 - **Defaults that used to assume `icf`.** The gateway fallback without an ssh config and the VS Code
   `~/.ssh/config` hint now apply to either head node (alias equals hostname, no ProxyJump).
 
+## ADR-042 — VPN hand-off to Tunnelblick
+*Status: accepted (0.8.0), requested by the owner so students need not open a separate VPN app.*
+- **Why.** Off campus, `student.ssh.inf.ed.ac.uk` only answers through the University VPN or the
+  School's OpenVPN (split tunnel, `uun/ovpn` + password, no MFA). Without it ssh waited out its
+  20 s `ConnectTimeout` and showed a generic network error.
+- **Gateway check.** After `ssh -G` resolution, before ssh starts, `session::connect` opens one TCP
+  connection (5 s, closed at once, no SSH traffic) to the first hop if it is an `*.inf.ed.ac.uk`
+  gateway reached directly (no ProxyCommand). No answer → `VPN_REQUIRED`, and no password has been
+  sent anywhere. Once per sign-in; never polled. `ConnectEnv::check_gateway` is off in tests.
+- **Connect VPN.** The UI then offers the user's Tunnelblick configurations, read from disk
+  (`~/Library/Application Support/Tunnelblick/Configurations`, `/Library/Application Support/Tunnelblick/Shared`).
+  `vpn_connect` (own capability, `vpn.json`) checks the name is one of them and runs one fixed
+  AppleScript through `/usr/bin/osascript` with the name as an argument (never spliced into the
+  script): `connect`, then wait up to 120 s for state `CONNECTED`. Tunnelblick asks for and keeps the
+  VPN password; the app never sees it. macOS asks once for Automation permission
+  (`NSAppleEventsUsageDescription` in `backend/Info.plist`).
+- **Passwords on retry.** Because the check runs before ssh, the login form puts the typed passwords
+  back after `VPN_REQUIRED`, so the retry after the VPN connects needs no retyping.
+- **Rejected.** A built-in VPN: a tunnel on macOS needs a root helper or a Network Extension (paid
+  Apple Developer account and entitlements; releases are ad-hoc signed), and our own OpenVPN client
+  would mean unaudited VPN crypto. Revisit with a Developer ID. Not done yet: the University VPN
+  (FortiClient) and Windows' OpenVPN GUI.
+- **Unverified live.** Tunnelblick's `CONNECTED` state string comes from its AppleScript examples and
+  OpenVPN's state names, not from a run against the School VPN.
+
 ## Open questions (need the user or Informatics)
 1. Exact prompt text of student.ssh.inf.ed.ac.uk and icf (password vs keyboard-interactive, MFA).
 2. Whether storing the university password in the Keychain is permitted by policy.

@@ -5,6 +5,7 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import type {
   AppError,
+  VpnStatus,
   EnvReport,
   FolderPick,
   LogsSummary,
@@ -97,7 +98,10 @@ export const api = {
   jobsReceipts: () => invoke<JobReceipt[]>('jobs_receipts'),
   jobsReconcile: (tag: string) => invoke<JobReceipt>('jobs_reconcile', { tag }),
   jobsDismissReceipt: (tag: string) => invoke<null>('jobs_dismiss_receipt', { tag }),
-  openExternal: (target: 'icf_status' | 'icf_tutorial' | 'vscode_remote_ssh') =>
+  // VPN hand-off (ADR-042): Tunnelblick asks for and keeps the VPN password.
+  vpnStatus: () => invoke<VpnStatus>('vpn_status'),
+  vpnConnect: (configuration: string) => invoke<null>('vpn_connect', { configuration }),
+  openExternal: (target: 'icf_status' | 'icf_tutorial' | 'vscode_remote_ssh' | 'inf_openvpn') =>
     invoke<null>('open_external', { target }),
   /** Saves the bundled handbook through a macOS save dialog; the saved path, or `null` if cancelled. */
   handbookSave: () => invoke<string | null>('handbook_save'),

@@ -673,6 +673,7 @@ pub fn open_external(target: String) -> AppResult<()> {
         "icf_status" => "https://icfwebview.inf.ed.ac.uk/",
         "icf_tutorial" => "https://homepages.inf.ed.ac.uk/htang2/notes/icf/",
         "vscode_remote_ssh" => "https://code.visualstudio.com/docs/remote/ssh",
+        "inf_openvpn" => "https://computing.help.inf.ed.ac.uk/openvpn-mac-os",
         _ => return Err(AppError::invalid("Unknown link")),
     };
     std::process::Command::new("/usr/bin/open").arg(url).spawn().map(|_| ()).map_err(|_| AppError::internal("Could not open the browser"))

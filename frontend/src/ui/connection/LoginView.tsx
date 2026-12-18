@@ -44,6 +44,12 @@ export function LoginView({ status, onHandbook }: { status: ConnectionStatus; on
     forget,
     cancel,
     openDemo,
+    vpn,
+    vpnConfig,
+    setVpnConfig,
+    vpnBusy,
+    connectVpn,
+    openVpnGuide,
   } = useLogin(status);
   const [showPassword, setShowPassword] = useState(false);
   const [confirmForget, setConfirmForget] = useState(false);
@@ -248,6 +254,44 @@ export function LoginView({ status, onHandbook }: { status: ConnectionStatus; on
           </Notice>
         )}
         {error && !locked && <Notice tone="bad">{error}</Notice>}
+        {vpn && !connecting && (
+          <Notice tone="info" title="Connect the VPN">
+            {vpn.tunnelblickInstalled && vpn.configurations.length > 0 ? (
+              <>
+                <p>
+                  Tunnelblick may ask for your VPN password: your UUN followed by <code>/ovpn</code> and the password
+                  you set for it. It stays in Tunnelblick.
+                </p>
+                <div className="actions">
+                  {vpn.configurations.length > 1 && (
+                    <label>
+                      VPN configuration{' '}
+                      <select value={vpnConfig} onChange={(e) => setVpnConfig(e.target.value)} disabled={vpnBusy}>
+                        {vpn.configurations.map((c) => (
+                          <option key={c}>{c}</option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <button type="button" className="btn primary" onClick={() => void connectVpn()} disabled={vpnBusy}>
+                    {vpnBusy ? 'Waiting for Tunnelblick…' : `Connect VPN (${vpnConfig}) and sign in`}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p>
+                  {vpn.tunnelblickInstalled
+                    ? 'Tunnelblick has no VPN configuration yet. Add the School of Informatics OpenVPN configuration (drop the .ovpn file on its menu bar icon), then come back.'
+                    : 'Install Tunnelblick and the School of Informatics OpenVPN configuration once; after that this app connects it for you. Already on another VPN (e.g. the University VPN)? Connect it and press Connect again.'}
+                </p>
+                <button type="button" className="link" onClick={openVpnGuide}>
+                  Open the Informatics VPN setup guide
+                </button>
+              </>
+            )}
+          </Notice>
+        )}
         {status.state === 'connecting' && (
           <Notice tone="info">
             Authenticating… Prompts from SSH will appear in a dialog. The first sign-in after a while can take up to a

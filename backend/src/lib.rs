@@ -12,6 +12,7 @@ pub mod state;
 pub mod terminal;
 pub mod transfers;
 pub mod util;
+pub mod vpn;
 pub mod workbench;
 pub mod workflow;
 
@@ -32,6 +33,7 @@ pub fn run() {
                 askpass_exe: std::env::current_exe()?,
                 home,
                 connect_budget: ssh::session::CONNECT_BUDGET,
+                check_gateway: true,
             };
             app.manage(AppState::new(&config_dir, Arc::new(auth::keychain::Keychain::default()), env));
             Ok(())
@@ -54,6 +56,8 @@ pub fn run() {
             commands::settings_set_poll_interval,
             commands::open_external,
             commands::handbook_save,
+            vpn::vpn_status,
+            vpn::vpn_connect,
             jobs::commands::jobs_preview,
             jobs::commands::jobs_submit,
             jobs::commands::jobs_list_mine,
