@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.8.0] — 2026-12-18 · VPN at sign-in
 
 ### Added
 - **VPN step at sign-in.** Off campus, the app notices the Informatics gateway is unreachable before
