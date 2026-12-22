@@ -12,7 +12,7 @@ export const TRANSFER_LIMITS = [0, 50, 100, 200, 500];
 export const redactName = (s: string, redact: boolean) => (redact && s ? s.replace(/./g, '•').slice(0, 8) : s);
 
 /** Settings screen actions: poll interval, clearing the cached snapshot, local SSH config inspection, links. */
-export function useSettings(status: ConnectionStatus, onSettings: (s: Settings) => void, onCacheCleared: () => void) {
+export function useSettings(status: ConnectionStatus, onSettings: (s: Settings) => void) {
   const [report, setReport] = useState<SshConfigReport | null>(null);
   const [msg, setMsg] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
 
@@ -24,10 +24,7 @@ export function useSettings(status: ConnectionStatus, onSettings: (s: Settings) 
   const clearCache = () =>
     api
       .clearCache()
-      .then(() => {
-        onCacheCleared();
-        setMsg({ tone: 'ok', text: 'Cached snapshot cleared.' });
-      })
+      .then(() => setMsg({ tone: 'ok', text: 'Cached snapshot cleared.' }))
       .catch((err) => setMsg({ tone: 'bad', text: errorMessage(err) }));
   const inspect = () =>
     api

@@ -3,12 +3,12 @@
 
 use crate::errors::{AppError, AppResult, ErrorCode};
 use crate::profiles::{AuthMode, ConnectionProfile, ProfileStore, Settings, POLL_MAX_SECS, POLL_MIN_SECS};
-use crate::slurm::{demo_snapshot, parse_inventory, ClusterSnapshot, ComputeNode, SnapshotSource, INVENTORY_SCRIPT};
+use crate::slurm::{demo_snapshot, parse_inventory, ClusterSnapshot, SnapshotSource, INVENTORY_SCRIPT};
 use crate::ssh::session::{
     self, Capabilities, Challenge, ChallengeKind, ConnectEnv, ConnectRequest, FormSecrets, SecretStore, Session, Ui, COMMAND_TIMEOUT, MAX_INVENTORY_BYTES,
 };
 use crate::ssh::{self, Hop, SessionDir};
-use crate::state::{decide, scheduler_error, Decision, SnapshotCache, SnapshotResponse};
+use crate::state::{scheduler_error, Shared, SnapshotCache, SnapshotResponse};
 use crate::util::{iso_utc, now_ms};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -59,14 +59,14 @@ pub struct AppState {
     pub store: Mutex<ProfileStore>,
     pub session: tokio::sync::Mutex<Option<Arc<Session>>>,
     pub status: Mutex<ConnectionStatus>,
-    pub cache: tokio::sync::Mutex<SnapshotCache>,
+    pub cache: Shared<ClusterSnapshot>,
     pub cancel: Mutex<Option<watch::Sender<bool>>>,
     pub connecting: AtomicBool,
     pub pending: Pending,
     pub secrets: Arc<dyn SecretStore>,
     pub env: ConnectEnv,
     // ---- V2 jobs ----
-    pub jobs_cache: tokio::sync::Mutex<crate::state::Cache<crate::jobs::remote::JobsList>>,
+    pub jobs_cache: Shared<crate::jobs::remote::JobsList>,
     pub previews: Mutex<HashMap<String, crate::jobs::commands::StoredPreview>>,
     /// Held during submit/cancel so two mutations never overlap.
     pub submit_lock: tokio::sync::Mutex<()>,
@@ -97,6 +97,11 @@ pub struct AppState {
 }
 
 impl AppState {
+    /// The last good cluster snapshot, without waiting for a refresh in flight.
+    pub fn snapshot(&self, missing: &str) -> AppResult<ClusterSnapshot> {
+        self.cache.data.lock().unwrap().last.clone().ok_or_else(|| AppError::invalid(missing))
+    }
+
     pub fn new(config_dir: &std::path::Path, secrets: Arc<dyn SecretStore>, env: ConnectEnv) -> Self {
         Self {
             store: Mutex::new(ProfileStore::load(config_dir)),
@@ -285,8 +290,8 @@ async fn close_session(state: &AppState) {
         s.close().await;
     }
     crate::integrations::vscode_share::on_closed(state);
-    *state.cache.lock().await = SnapshotCache::default();
-    *state.jobs_cache.lock().await = Default::default();
+    state.cache.reset().await;
+    state.jobs_cache.reset().await;
     state.previews.lock().unwrap().clear();
     state.cancel_tokens.lock().unwrap().clear();
     state.log_paths.lock().unwrap().clear();
@@ -385,7 +390,7 @@ async fn do_login(app: &AppHandle, state: &AppState, request: LoginRequest) -> A
             crate::integrations::vscode_share::on_connected(state, &session.ctl);
             spawn_idle_watch(app.clone(), Arc::downgrade(&session));
             *state.session.lock().await = Some(session);
-            *state.cache.lock().await = SnapshotCache::default();
+            state.cache.reset().await;
             Ok(set_status(app, |s| {
                 *s = ConnectionStatus {
                     state: ConnState::Connected,
@@ -444,7 +449,7 @@ fn spawn_idle_watch(app: AppHandle, session: std::sync::Weak<Session>) {
             drop(cur);
             s.close().await;
             crate::integrations::vscode_share::on_closed(&state);
-            *state.cache.lock().await = SnapshotCache::default();
+            state.cache.reset().await;
             set_status(&app, |st| {
                 *st = ConnectionStatus {
                     error: Some(AppError::new(ErrorCode::NotConnected, "Disconnected after 30 minutes without activity.")),
@@ -530,8 +535,8 @@ async fn fetch_live(session: &Session, groups: &std::collections::BTreeSet<Strin
     Ok(p.snapshot)
 }
 
-/// Cached snapshot or (rate-limited, single-flight) refresh. Concurrent callers wait on the
-/// cache lock and then receive the result of the in-flight request.
+/// Cached snapshot or (rate-limited, single-flight) refresh. Concurrent callers wait for
+/// the request in flight and then receive its result.
 #[tauri::command]
 pub async fn cluster_get_snapshot(app: AppHandle, state: State<'_, AppState>, force_refresh: bool) -> AppResult<SnapshotResponse> {
     let status = state.status.lock().unwrap().clone();
@@ -539,19 +544,17 @@ pub async fn cluster_get_snapshot(app: AppHandle, state: State<'_, AppState>, fo
         return Err(AppError::new(ErrorCode::NotConnected, "Not connected."));
     }
     let interval = state.interval_ms();
-    let mut cache = state.cache.lock().await;
+    let _flight = state.cache.flight.lock().await;
     let now = now_ms();
-    let mut fetched = false;
-    if decide(&cache, now, force_refresh, interval) == Decision::Fetch {
-        cache.last_attempt_ms = Some(now);
-        fetched = true;
+    let fetched = state.cache.begin(now, force_refresh, interval);
+    if fetched {
         let result = if status.demo {
             Ok(demo_snapshot(now))
         } else {
             let session = state.session.lock().await.clone();
             match session {
                 Some(s) => {
-                    cache.requests += 1;
+                    state.cache.data.lock().unwrap().requests += 1;
                     let groups = status.capabilities.as_ref().map(|c| c.groups.clone()).unwrap_or_default();
                     fetch_live(&s, &groups).await
                 }
@@ -560,7 +563,7 @@ pub async fn cluster_get_snapshot(app: AppHandle, state: State<'_, AppState>, fo
         };
         match result {
             Ok(snap) => {
-                cache.record_success(snap);
+                state.cache.data.lock().unwrap().record_success(snap);
                 if status.state == ConnState::Degraded {
                     set_status(&app, |s| {
                         s.state = ConnState::Connected;
@@ -569,11 +572,12 @@ pub async fn cluster_get_snapshot(app: AppHandle, state: State<'_, AppState>, fo
                 }
             }
             Err(e) => {
-                cache.record_failure(now, e.clone());
+                state.cache.data.lock().unwrap().record_failure(now, e.clone());
                 note_remote_error(&app, &state, &e).await;
             }
         }
     }
+    let cache = state.cache.data.lock().unwrap();
     Ok(SnapshotResponse {
         snapshot: cache.view(now_ms(), interval),
         last_error: cache.last_error.clone(),
@@ -614,19 +618,10 @@ pub(crate) async fn note_remote_error(app: &AppHandle, state: &AppState, e: &App
     }
 }
 
-/// Drill-down from the current snapshot (no extra scheduler query).
-#[tauri::command]
-pub async fn cluster_get_node_detail(state: State<'_, AppState>, node_id: String) -> AppResult<ComputeNode> {
-    if node_id.is_empty() || node_id.len() > 64 || !node_id.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c)) {
-        return Err(AppError::invalid("Invalid node id"));
-    }
-    let cache = state.cache.lock().await;
-    cache.last.as_ref().and_then(|s| s.nodes_by_id.get(&node_id)).cloned().ok_or_else(|| AppError::invalid("Node not in the current snapshot"))
-}
-
 #[tauri::command]
 pub async fn cluster_clear_cache(state: State<'_, AppState>) -> AppResult<()> {
-    let mut c = state.cache.lock().await;
+    let _flight = state.cache.flight.lock().await;
+    let mut c = state.cache.data.lock().unwrap();
     let (attempt, n) = (c.last_attempt_ms, c.requests);
     *c = SnapshotCache { last_attempt_ms: attempt, requests: n, ..Default::default() }; // keep the rate limit
     Ok(())

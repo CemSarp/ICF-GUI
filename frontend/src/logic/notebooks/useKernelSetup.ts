@@ -112,21 +112,13 @@ export function useKernelSetup(path: string, status: ConnectionStatus, snapshot:
       else n.add(i);
       return n;
     });
-  const reset = () => {
-    setDraftState(null);
-    setPreview(null);
-    setChecked(new Set());
-    setError(null);
-  };
   const canStart = !!preview?.previewId && preview.acknowledgements.every((_, i) => checked.has(i));
 
   return {
     project,
     /** The project's CUDA toolchain (sourced on the node before the kernel; gives nvcc), if any. */
     toolchain: toolchains.data?.find((t) => t.id === project?.toolchainId) ?? null,
-    projectsLoading: projects.isLoading,
     partitions,
-    partition,
     gpuTypes,
     maxGpus,
     times,
@@ -139,7 +131,6 @@ export function useKernelSetup(path: string, status: ConnectionStatus, snapshot:
     canStart,
     error,
     busy,
-    reset,
   };
 }
 

@@ -546,6 +546,20 @@ joins them; it adds no scheduler path, SSH path, editor or session system.
 - **Unverified live.** Tunnelblick's `CONNECTED` state string comes from its AppleScript examples and
   OpenVPN's state names, not from a run against the School VPN.
 
+## ADR-043 — Do not wait for what is already here
+- **Screens are imported statically.** `lazy()` + Suspense suits code fetched over a network; these files
+  are inside the app. React holds a Suspense fallback for about 300 ms, so the first open of a notebook,
+  the editor or the handbook stalled for longer than it took to render.
+- **`flight` and `data` are separate locks** (`state::Shared`). One lock used to be held across the SSH
+  query (up to 15 s), so a review, submit, cancel or kernel start waited for a background refresh. Now
+  `flight` keeps queries single-flight and `data` is locked for an instant. `reset()` still waits for the
+  flight, so a late result never lands in the next session.
+- **Consequence.** A submission is re-validated against the last completed snapshot, not one still being
+  fetched. The scheduler remains the final check.
+- **Node details come from the snapshot the page already holds**; `cluster_get_node_detail` is gone.
+- **One polling hook** (`usePolled`) for the snapshot, jobs and runs. None refetches on a browser
+  "online" event (before, jobs and runs could); the interval and Refresh are the only triggers.
+
 ## Open questions (need the user or Informatics)
 1. Exact prompt text of student.ssh.inf.ed.ac.uk and icf (password vs keyboard-interactive, MFA).
 2. Whether storing the university password in the Keychain is permitted by policy.

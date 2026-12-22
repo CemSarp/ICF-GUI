@@ -20,7 +20,6 @@ export function SettingsView({
   setTheme,
   status,
   snapshot,
-  onCacheCleared,
 }: {
   settings: Settings;
   onSettings: (s: Settings) => void;
@@ -28,13 +27,8 @@ export function SettingsView({
   setTheme: (t: Theme) => void;
   status: ConnectionStatus;
   snapshot: SnapshotResponse | undefined;
-  onCacheCleared: () => void;
 }) {
-  const { report, msg, setPollInterval, clearCache, inspect, openLink } = useSettings(
-    status,
-    onSettings,
-    onCacheCleared,
-  );
+  const { report, msg, setPollInterval, clearCache, inspect, openLink } = useSettings(status, onSettings);
   const [redact, setRedact] = useState(true);
   const r = (s: string) => redactName(s, redact);
   const caps = status.capabilities;

@@ -83,9 +83,6 @@ export function parseAnsi(text: string): AnsiSegment[] {
   return out;
 }
 
-/** Plain text without any escape sequences (for copying and searching). */
-export const stripAnsi = (text: string) => text.replace(SEQ, '');
-
 /**
  * Apply carriage returns the way a terminal does, so progress bars (tqdm) collapse to their last
  * state instead of piling up: text after a lone `\r` replaces the start of the current line.

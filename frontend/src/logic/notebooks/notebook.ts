@@ -72,7 +72,9 @@ export function serializeNotebook(p: ParsedNotebook, cells: { cell: Cell; text: 
     ...p.nb,
     cells: cells.map(({ cell: c, text }) => {
       const cell = forFile(c);
-      return text === join(cell.source) ? cell : { ...cell, source: typeof cell.source === 'string' ? text : toLines(text) };
+      return text === join(cell.source)
+        ? cell
+        : { ...cell, source: typeof cell.source === 'string' ? text : toLines(text) };
     }),
   };
   return JSON.stringify(out, null, p.indent) + (p.trailingNewline ? '\n' : '');
@@ -294,5 +296,3 @@ export function useNotebookCells(
     after,
   };
 }
-
-export type NotebookCells = ReturnType<typeof useNotebookCells>;
