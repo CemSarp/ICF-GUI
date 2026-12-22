@@ -8,7 +8,7 @@ use super::store::WorkflowRun;
 use super::{plan, script, WorkflowConfig};
 use crate::commands::AppState;
 use crate::errors::{AppError, AppResult};
-use crate::jobs::commands::{ctx, live, StoredPreview};
+use crate::jobs::commands::{ctx, live, stash_preview, StoredPreview};
 use crate::jobs::parse::JobState;
 use crate::jobs::request::{checksum, format_time_limit, Context, Issue};
 use crate::jobs::store::ReceiptStatus;
@@ -21,7 +21,6 @@ use tauri::{AppHandle, State};
 
 pub const STATUS_INTERVAL_MS: u64 = 45_000;
 const MAX_TARGETS: usize = 20;
-const PREVIEW_TTL_MS: u64 = 15 * 60_000;
 
 /// What the job will be submitted with, kept beside the stored preview.
 pub struct Pending {
@@ -60,13 +59,7 @@ pub(crate) fn describe(c: &crate::jobs::remote::Precheck) -> String {
 #[tauri::command]
 pub async fn workflow_preview(state: State<'_, AppState>, config: WorkflowConfig) -> AppResult<WorkflowPreview> {
     let c = ctx(&state).await?;
-    let snap = state
-        .cache
-        .lock()
-        .await
-        .last
-        .clone()
-        .ok_or_else(|| AppError::invalid("Load cluster data first (Overview → Refresh), so the resources can be checked against current partitions."))?;
+    let snap = state.snapshot("Load cluster data first (Overview → Refresh), so the resources can be checked against current partitions.")?;
     let learned = state.receipts.lock().unwrap().partition_record(&c.profile_id, &c.user, &config.resources.partition);
     let (mut v, checks) = plan(&config, &Context { home: &c.home, snapshot: &snap, learned });
     let tag = random_hex(6);
@@ -78,26 +71,21 @@ pub async fn workflow_preview(state: State<'_, AppState>, config: WorkflowConfig
     }
     let sum = checksum(&rendered);
     let preview_id = v.errors.is_empty().then(|| {
-        let id = random_hex(16);
-        let mut map = state.previews.lock().unwrap();
-        let now = now_ms();
-        map.retain(|_, p| now.saturating_sub(p.created_ms) < PREVIEW_TTL_MS);
-        map.insert(
-            id.clone(),
+        stash_preview(
+            &state,
             StoredPreview {
                 request: config.job_request(),
                 script: rendered.clone(),
                 tag: tag.clone(),
                 checksum: sum.clone(),
                 needs_ack: !v.acknowledgements.is_empty(),
-                created_ms: now,
+                created_ms: now_ms(),
                 profile_id: c.profile_id.clone(),
                 user: c.user.clone(),
                 workflow: Some(Box::new(Pending { config: config.clone(), checks: checks.clone() })),
                 kernel: None,
             },
-        );
-        id
+        )
     });
     let scratch = match config.scratch_root {
         super::ScratchRoot::DiskScratch => format!("/disk/scratch/{}/icfcc-<jobid>-{tag}", c.user),

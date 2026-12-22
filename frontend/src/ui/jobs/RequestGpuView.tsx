@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, Dialog, EmptyState, Icon, Notice, NumberInput } from '../components/ui';
+import { Dialog, EmptyState, Icon, Notice, NumberInput } from '../components/ui';
 import { formatDuration } from '../../logic/format';
 import { typedRunner, useRequestGpu, type RunTarget } from '../../logic/jobs/jobRequest';
 import { splitPath, tilde, type JobMode } from '../../logic/jobs/newJob';
@@ -9,6 +9,7 @@ import type { ClusterSnapshot, ConnectionStatus } from '../../types';
 import { PickRemote } from '../projects/RemoteBrowser';
 import { Field, FieldError, GpuPicker, PathCard, PresetBar, ProjectEnvNote } from './JobParts';
 import { RunChoice } from './RunChoice';
+import { SubmitResult } from './SubmitResult';
 
 /** Fields under "More options": it opens by itself when one of them has a problem. */
 const MORE_FIELDS = ['programArgs', 'setupSource'];
@@ -81,20 +82,16 @@ export function RequestGpuView({
 
   if (result) {
     return (
-      <section className="card result" aria-live="polite">
-        {result.outcome === 'accepted' && (
-          <>
-            <h2>
-              <Badge tone="ok" glyph="✓">
-                Accepted
-              </Badge>{' '}
-              Job {result.jobId}
-            </h2>
-            <p>
-              SLURM accepted the job. It is <strong>queued</strong>: GPUs are allocated only when the scheduler starts
-              it. Progress, node and logs appear in My Jobs.
-            </p>
-            <div className="actions start">
+      <SubmitResult
+        result={result}
+        what="request"
+        uncertain="The app will not retry automatically, to avoid a duplicate job. Check your jobs first; only submit again if it is not there."
+        reconcileMsg={reconcileMsg}
+        reconcile={reconcile}
+        onDismiss={() => setResult(null)}
+        actions={
+          result.outcome === 'accepted' && (
+            <>
               {runTarget?.fromProject && onOpenProject && (
                 <button className="btn primary" onClick={() => onOpenProject(runTarget.fromProject!)}>
                   Back to the GPU Workbench
@@ -106,48 +103,13 @@ export function RequestGpuView({
               >
                 Open job {result.jobId}
               </button>
-              <button className="btn" onClick={() => setResult(null)}>
-                New request
-              </button>
-            </div>
-          </>
-        )}
-        {result.outcome === 'rejected' && (
-          <>
-            <h2>
-              <Badge tone="bad" glyph="✕">
-                Not submitted
-              </Badge>
-            </h2>
-            <Notice tone="bad">{result.message}</Notice>
-            <button className="btn" onClick={() => setResult(null)}>
-              Edit request
-            </button>
-          </>
-        )}
-        {result.outcome === 'uncertain' && (
-          <>
-            <h2>
-              <Badge tone="warn" glyph="?">
-                Submission uncertain
-              </Badge>
-            </h2>
-            <Notice tone="warn" title="The job may or may not have been queued">
-              {result.message} The app will not retry automatically, to avoid a duplicate job. Check your jobs first;
-              only submit again if it is not there.
-            </Notice>
-            {reconcileMsg && <Notice tone="info">{reconcileMsg}</Notice>}
-            <div className="actions start">
-              <button className="btn primary" onClick={() => void reconcile(result.receipt.tag)}>
-                Check my jobs for this submission
-              </button>
-              <button className="btn" onClick={() => setResult(null)}>
-                Back to the request
-              </button>
-            </div>
-          </>
-        )}
-      </section>
+            </>
+          )
+        }
+      >
+        SLURM accepted the job. It is <strong>queued</strong>: GPUs are allocated only when the scheduler starts it.
+        Progress, node and logs appear in My Jobs.
+      </SubmitResult>
     );
   }
 

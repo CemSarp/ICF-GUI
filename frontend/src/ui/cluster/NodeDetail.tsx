@@ -1,16 +1,22 @@
 import { BackButton, Badge, Notice } from '../components/ui';
-import { errorMessage } from '../../logic/api';
-import { useNodeDetail } from '../../logic/cluster/useNodeDetail';
 import { count, formatTime, memory, NODE_STATE } from '../../logic/format';
+import type { ComputeNode } from '../../types';
 
-export function NodeDetail({ nodeId, version, onBack }: { nodeId: string; version: number; onBack: () => void }) {
-  const q = useNodeDetail(nodeId, version);
-  const n = q.data;
+export function NodeDetail({
+  nodeId,
+  node: n,
+  onBack,
+}: {
+  nodeId: string;
+  /** From the current snapshot; undefined once the scheduler no longer lists it. */
+  node: ComputeNode | undefined;
+  onBack: () => void;
+}) {
   return (
     <section aria-labelledby="node-title">
       <BackButton label="All nodes" onClick={onBack} />
       <h2 id="node-title">Node {nodeId}</h2>
-      {q.error && <Notice tone="bad">{errorMessage(q.error)}</Notice>}
+      {!n && <Notice tone="bad">Node not in the current snapshot</Notice>}
       {n && (
         <>
           <div className="card">

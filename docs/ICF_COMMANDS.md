@@ -180,7 +180,6 @@ full-screen button; local only).
 | `connection_forget_credentials` | `forgetCredentials` | D | local (Keychain delete) |
 | `connection_open_demo` | `openDemo` | D | local (built-in synthetic data) |
 | `cluster_get_snapshot` | `snapshot` | D | `inventory` (rate-limited, §6) |
-| `cluster_get_node_detail` | `nodeDetail` | D | local (from the cached snapshot) |
 | `cluster_clear_cache` | `clearCache` | D | local |
 | `settings_get` / `settings_set_poll_interval` | `settings` / `setPollInterval` | D | local (45–600 s) |
 | `open_external` | `openExternal` | D | local `/usr/bin/open <one of 4 fixed URLs>` |

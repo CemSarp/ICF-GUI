@@ -191,7 +191,6 @@ export function useAppShell() {
     setUploadDir(dir);
     go('transfers');
   };
-  const onCacheCleared = () => qc.invalidateQueries({ queryKey: ['node'] });
 
   const snapshot = snap.data?.snapshot ?? null;
   const challenge = challenges[0];
@@ -229,7 +228,6 @@ export function useAppShell() {
     runAgain,
     startSession,
     openProject,
-    setJobMode,
     wizardInit,
     selectedRun,
     setSelectedRun,
@@ -238,7 +236,6 @@ export function useAppShell() {
     setEditingFile,
     openNotebook,
     setOpenNotebook,
-    guard,
     setGuard,
     setNbGuard,
     leaveGuards,
@@ -258,6 +255,5 @@ export function useAppShell() {
     openJobs,
     openRun,
     uploadTo,
-    onCacheCleared,
   };
 }

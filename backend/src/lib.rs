@@ -50,7 +50,6 @@ pub fn run() {
             commands::connection_forget_credentials,
             commands::connection_open_demo,
             commands::cluster_get_snapshot,
-            commands::cluster_get_node_detail,
             commands::cluster_clear_cache,
             commands::settings_get,
             commands::settings_set_poll_interval,

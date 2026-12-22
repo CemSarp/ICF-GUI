@@ -1,15 +1,18 @@
 import { usePersistentState } from '../logic/persist';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BackButton, Badge, Dialog, EmptyState, Icon, Notice, type IconName } from './components/ui';
 import { Nodes } from './cluster/Nodes';
 import { NodeDetail } from './cluster/NodeDetail';
 import { Overview } from './cluster/Overview';
 import { ChallengeDialog } from './connection/ChallengeDialog';
 import { LoginView } from './connection/LoginView';
+import { EditorView } from './editor/EditorView';
+import { HandbookView } from './handbook/HandbookView';
 import { StartView } from './home/StartView';
 import { JobDetailView } from './jobs/JobDetailView';
 import { MyJobsView } from './jobs/MyJobsView';
 import { NewJobView } from './jobs/NewJobView';
+import { NotebooksView } from './notebooks/NotebooksView';
 import { ProjectsView } from './projects/ProjectsView';
 import { SettingsView } from './settings/SettingsView';
 import { RunsView } from './training/RunsView';
@@ -18,17 +21,6 @@ import { TransfersView } from './transfers/TransfersView';
 import { useAppShell, type View } from '../logic/app/useAppShell';
 import { APP_VERSION } from '../logic/app/version';
 import { CONN_STATE, formatTime } from '../logic/format';
-
-// CodeMirror is only needed once a file is opened: keep it out of the startup bundle.
-const EditorView = lazy(() => import('./editor/EditorView').then((m) => ({ default: m.EditorView })));
-const NotebooksView = lazy(() => import('./notebooks/NotebooksView').then((m) => ({ default: m.NotebooksView })));
-const HandbookView = lazy(() => import('./handbook/HandbookView').then((m) => ({ default: m.HandbookView })));
-
-const handbookLoading = (
-  <div className="skeleton" aria-busy="true">
-    Opening the handbook…
-  </div>
-);
 
 type NavItem = { id: View; label: string; icon: IconName };
 const NAV_GROUPS: { heading: string; items: NavItem[]; bottom?: boolean }[] = [
@@ -159,7 +151,6 @@ export function App() {
     openJobs,
     openRun,
     uploadTo,
-    onCacheCleared,
   } = useAppShell();
   const mainRef = useRef<HTMLElement>(null);
   // The terminal mounts on first visit and then stays (hidden) so leaving the screen keeps the
@@ -187,9 +178,7 @@ export function App() {
           <div className="page">
             <BackButton label="Sign in" onClick={() => setLoginHandbook(false)} />
             <h1 className="page-title">Handbook</h1>
-            <Suspense fallback={handbookLoading}>
-              <HandbookView />
-            </Suspense>
+            <HandbookView />
           </div>
         </main>
       );
@@ -364,26 +353,18 @@ export function App() {
                 onTraining={() => startTraining({ kind: 'train', projectDir: project ?? undefined })}
               />
             ) : view === 'projects' && editingFile ? (
-              <Suspense
-                fallback={
-                  <div className="skeleton" aria-busy="true">
-                    Opening the editor…
-                  </div>
-                }
-              >
-                <EditorView
-                  path={editingFile}
-                  goto={editingAt}
-                  onOpenFile={openFileAt}
-                  status={status}
-                  snapshot={snapshot}
-                  onClose={() => {
-                    setGuard(null);
-                    setEditingFile(null);
-                  }}
-                  onGuard={setGuard}
-                />
-              </Suspense>
+              <EditorView
+                path={editingFile}
+                goto={editingAt}
+                onOpenFile={openFileAt}
+                status={status}
+                snapshot={snapshot}
+                onClose={() => {
+                  setGuard(null);
+                  setEditingFile(null);
+                }}
+                onGuard={setGuard}
+              />
             ) : view === 'projects' ? (
               <ProjectsView
                 status={status}
@@ -436,9 +417,7 @@ export function App() {
                 <MyJobsView status={status} onOpen={setSelectedJob} onOpenRun={openRun} />
               )
             ) : view === 'handbook' ? (
-              <Suspense fallback={handbookLoading}>
-                <HandbookView />
-              </Suspense>
+              <HandbookView />
             ) : view === 'settings' ? (
               <SettingsView
                 settings={settings}
@@ -447,7 +426,6 @@ export function App() {
                 setTheme={setTheme}
                 status={status}
                 snapshot={snap.data}
-                onCacheCleared={onCacheCleared}
               />
             ) : view === 'terminal' ? null : snap.loading ? (
               <div className="skeleton" aria-busy="true">
@@ -458,7 +436,11 @@ export function App() {
                 {err ? 'The scheduler could not be queried. Try Refresh in a moment.' : 'No snapshot yet.'}
               </EmptyState>
             ) : selectedNode ? (
-              <NodeDetail nodeId={selectedNode} version={snapshot.fetchedAtMs} onBack={() => setSelectedNode(null)} />
+              <NodeDetail
+                nodeId={selectedNode}
+                node={snapshot.nodesById[selectedNode]}
+                onBack={() => setSelectedNode(null)}
+              />
             ) : view !== 'nodes' ? (
               <Overview snapshot={snapshot} onOpenNodes={openNodes} onRequest={requestOn} />
             ) : (
@@ -482,30 +464,22 @@ export function App() {
           </div>
           {notebooksOpened && (
             <div className="page wide terminal-keep" hidden={view !== 'notebooks'}>
-              <Suspense
-                fallback={
-                  <div className="skeleton" aria-busy="true">
-                    Opening Notebooks…
-                  </div>
-                }
-              >
-                <NotebooksView
-                  status={status}
-                  snapshot={snapshot}
-                  path={openNotebook}
-                  active={view === 'notebooks'}
-                  startDir={project}
-                  focus={focusMode}
-                  onToggleFocus={toggleFocus}
-                  onOpen={setOpenNotebook}
-                  onClose={() => {
-                    setNbGuard(null);
-                    if (focusMode) toggleFocus();
-                    setOpenNotebook(null);
-                  }}
-                  onGuard={setNbGuard}
-                />
-              </Suspense>
+              <NotebooksView
+                status={status}
+                snapshot={snapshot}
+                path={openNotebook}
+                active={view === 'notebooks'}
+                startDir={project}
+                focus={focusMode}
+                onToggleFocus={toggleFocus}
+                onOpen={setOpenNotebook}
+                onClose={() => {
+                  setNbGuard(null);
+                  if (focusMode) toggleFocus();
+                  setOpenNotebook(null);
+                }}
+                onGuard={setNbGuard}
+              />
             </div>
           )}
           {terminalOpened && (

@@ -16,6 +16,7 @@ logic/    .ts only: what each screen knows and does
   persist.ts         remembered UI preferences (localStorage, never secrets)
   app/               useAppShell: connection, settings, snapshot, navigation, leave guard (guard.ts),
                      guarded disconnect
+  usePolled.ts       one scheduler read: interval while visible + debounced manual refresh
   cluster/           useSnapshot (polling budget), node/partition filters, fleet totals, GPU limits
   connection/        useConnection (status + SSH prompts), useLogin, useChallenge
   jobs/              useJobs, script-job draft + preview/submit, My Jobs, job detail + cancel, log stream
@@ -175,7 +176,8 @@ network), `auth_failed` (auth or host-key error; polling stops). Demo mode is `c
 ## Data flow for one refresh
 
 1. UI timer (60 s default, only while visible) or Refresh button → `cluster_get_snapshot(force)`.
-2. Backend takes the cache lock (single flight), applies `state::decide`.
+2. Backend takes the cache's `flight` lock (single flight), applies `state::decide`. The data itself is
+   locked only for an instant, so previews and submissions read the last snapshot without waiting (ADR-043).
 3. If fetching: `ssh -O check` (local), then one mux command running the fixed `INVENTORY_SCRIPT`
    (`scontrol show partition -o; scontrol -d show node -o`) with a 15 s timeout and 2 MiB cap.
 4. `slurm::parse_inventory` → `ClusterSnapshot` (nodes stored once by id; partitions reference ids;

@@ -20,7 +20,6 @@
     "allow-connection-forget-credentials",
     "allow-connection-open-demo",
     "allow-cluster-get-snapshot",
-    "allow-cluster-get-node-detail",
     "allow-cluster-clear-cache",
     "allow-settings-get",
     "allow-settings-set-poll-interval",
