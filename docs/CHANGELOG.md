@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.8.1] — 2026-12-22 · Faster screens
+
+### Changed
+- **Notebooks, the editor and the Handbook open at once.** Their first open no longer shows a loading
+  screen for about a third of a second, and changing screens fades in faster.
+- **No more waiting behind a refresh.** Reviewing, submitting or cancelling a job and starting a kernel
+  no longer wait for a background cluster or jobs refresh to finish. A job is checked against the last
+  completed cluster data; SLURM still decides (ADR-043).
+- Jobs and runs refresh only on their timer or with **Refresh**, not when the Mac's network comes back.
+
 ## [0.8.0] — 2026-12-18 · VPN at sign-in
 
 ### Added
