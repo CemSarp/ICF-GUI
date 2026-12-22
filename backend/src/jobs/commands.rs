@@ -9,7 +9,6 @@ use super::store::{JobReceipt, ReceiptStatus};
 use crate::commands::{note_remote_error, AppState, ConnState};
 use crate::errors::{AppError, AppResult, ErrorCode};
 use crate::ssh::session::{Session, COMMAND_TIMEOUT};
-use crate::state::{decide, Decision};
 use crate::util::{iso_utc, now_iso, now_ms, random_hex};
 use serde::Serialize;
 use std::sync::Arc;
@@ -90,44 +89,28 @@ pub struct PreviewResponse {
 #[tauri::command]
 pub async fn jobs_preview(state: State<'_, AppState>, request: JobRequest) -> AppResult<PreviewResponse> {
     let c = ctx(&state).await?;
-    let snap = state
-        .cache
-        .lock()
-        .await
-        .last
-        .clone()
-        .ok_or_else(|| AppError::invalid("Load cluster data first (Overview → Refresh), so the request can be checked against current partitions."))?;
+    let snap = state.snapshot("Load cluster data first (Overview → Refresh), so the request can be checked against current partitions.")?;
     let learned = state.receipts.lock().unwrap().partition_record(&c.profile_id, &c.user, &request.partition);
     let v = validate(&request, &Context { home: &c.home, snapshot: &snap, learned });
     let tag = random_hex(6);
     let script = if v.errors.is_empty() { render_script(&request, &tag) } else { String::new() };
     let sum = checksum(&script);
     let preview_id = v.errors.is_empty().then(|| {
-        let id = random_hex(16);
-        let mut map = state.previews.lock().unwrap();
-        let now = now_ms();
-        map.retain(|_, p| now - p.created_ms < PREVIEW_TTL_MS);
-        if map.len() >= 20 {
-            if let Some(oldest) = map.iter().min_by_key(|(_, p)| p.created_ms).map(|(k, _)| k.clone()) {
-                map.remove(&oldest);
-            }
-        }
-        map.insert(
-            id.clone(),
+        stash_preview(
+            &state,
             StoredPreview {
                 request: request.clone(),
                 script: script.clone(),
                 tag: tag.clone(),
                 checksum: sum.clone(),
                 needs_ack: !v.acknowledgements.is_empty(),
-                created_ms: now,
+                created_ms: now_ms(),
                 profile_id: c.profile_id.clone(),
                 user: c.user.clone(),
                 workflow: None,
                 kernel: None,
             },
-        );
-        id
+        )
     });
     Ok(PreviewResponse {
         preview_id,
@@ -142,6 +125,20 @@ pub async fn jobs_preview(state: State<'_, AppState>, request: JobRequest) -> Ap
         stderr_pattern: format!("{}/slurm-%j.err", log_dir(&request.working_dir)),
         home: c.home,
     })
+}
+
+/// Keeps a reviewed preview for `take_preview`; returns its id. Expired ones go, then the oldest past 20.
+pub(crate) fn stash_preview(state: &AppState, p: StoredPreview) -> String {
+    let id = random_hex(16);
+    let mut map = state.previews.lock().unwrap();
+    map.retain(|_, q| p.created_ms.saturating_sub(q.created_ms) < PREVIEW_TTL_MS);
+    if map.len() >= 20 {
+        if let Some(oldest) = map.iter().min_by_key(|(_, q)| q.created_ms).map(|(k, _)| k.clone()) {
+            map.remove(&oldest);
+        }
+    }
+    map.insert(id.clone(), p);
+    id
 }
 
 /// Removes the preview before anything is sent, so the same review can never be submitted twice.
@@ -193,7 +190,7 @@ pub async fn jobs_submit(
         return Err(AppError::invalid("This preview starts an interactive kernel; it cannot be submitted as a batch job."));
     }
     // Re-validate against the newest snapshot immediately before submitting.
-    let snap = state.cache.lock().await.last.clone().ok_or_else(|| AppError::invalid("Cluster data is no longer available. Refresh and review again."))?;
+    let snap = state.snapshot("Cluster data is no longer available. Refresh and review again.")?;
     let learned = state.receipts.lock().unwrap().partition_record(&c.profile_id, &c.user, &p.request.partition);
     let cx = Context { home: &c.home, snapshot: &snap, learned };
     let v = match &p.workflow {
@@ -273,7 +270,7 @@ pub async fn jobs_submit(
     if let Some(w) = &p.workflow {
         crate::workflow::commands::record_submission(&state, &p, w, &receipt);
     }
-    state.jobs_cache.lock().await.invalidate();
+    state.jobs_cache.data.lock().unwrap().invalidate();
     Ok(SubmitResponse { outcome, receipt })
 }
 
@@ -329,18 +326,17 @@ fn demo_jobs(now: u64) -> JobsList {
 #[tauri::command]
 pub async fn jobs_list_mine(app: AppHandle, state: State<'_, AppState>, force_refresh: bool, include_history: bool) -> AppResult<JobsResponse> {
     let c = ctx(&state).await?;
-    let mut cache = state.jobs_cache.lock().await;
+    let _flight = state.jobs_cache.flight.lock().await;
     let now = now_ms();
-    let mut fetched = false;
-    if decide(&cache, now, force_refresh, JOBS_INTERVAL_MS) == Decision::Fetch {
-        cache.last_attempt_ms = Some(now);
-        fetched = true;
-        let prev_hist = cache.last.as_ref().and_then(|l| l.history.clone().map(|h| (h, l.history_fetched_at.clone(), l.fetched_at_ms)));
+    let fetched = state.jobs_cache.begin(now, force_refresh, JOBS_INTERVAL_MS);
+    if fetched {
+        let prev_hist =
+            state.jobs_cache.data.lock().unwrap().last.as_ref().and_then(|l| l.history.clone().map(|h| (h, l.history_fetched_at.clone(), l.fetched_at_ms)));
         let want_history = include_history && (force_refresh || prev_hist.as_ref().is_none_or(|(_, _, at)| now.saturating_sub(*at) > HISTORY_INTERVAL_MS));
         let result = match &c.session {
             None => Ok(demo_jobs(now)),
             Some(s) => {
-                cache.requests += 1;
+                state.jobs_cache.data.lock().unwrap().requests += 1;
                 match s.run(&remote::list_script(&c.user, want_history), COMMAND_TIMEOUT, 2 * 1024 * 1024).await {
                     Ok(out) => remote::parse_list(&out, &c.user, now),
                     Err(e) => Err(e),
@@ -355,14 +351,15 @@ pub async fn jobs_list_mine(app: AppHandle, state: State<'_, AppState>, force_re
                         list.history_fetched_at = at;
                     }
                 }
-                cache.record_success(list);
+                state.jobs_cache.data.lock().unwrap().record_success(list);
             }
             Err(e) => {
-                cache.record_failure(now, e.clone());
+                state.jobs_cache.data.lock().unwrap().record_failure(now, e.clone());
                 note_remote_error(&app, &state, &e).await;
             }
         }
     }
+    let cache = state.jobs_cache.data.lock().unwrap();
     let stale = cache.last_error.is_some() || cache.last.as_ref().is_some_and(|l| now_ms().saturating_sub(l.fetched_at_ms) > JOBS_INTERVAL_MS * 5);
     Ok(JobsResponse { list: cache.last.clone(), last_error: cache.last_error.clone(), stale, fetched, requests: cache.requests })
 }
@@ -507,7 +504,7 @@ pub async fn jobs_cancel(state: State<'_, AppState>, job_id: String, cancel_toke
     }
     let _guard = state.submit_lock.lock().await; // never overlap two mutations
     let outcome = remote::classify_cancel(session.run_raw(&remote::cancel_script(&job_id, &c.user), COMMAND_TIMEOUT, 64 * 1024).await);
-    state.jobs_cache.lock().await.invalidate();
+    state.jobs_cache.data.lock().unwrap().invalidate();
     Ok(outcome)
 }
 

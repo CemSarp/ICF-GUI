@@ -1,7 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { api, errorMessage } from '../api';
 import { jobsKey } from '../jobs/useJobs';
+import { usePolled } from '../usePolled';
 import type {
   CancelOutcome,
   ConnectionStatus,
@@ -13,7 +14,6 @@ import type {
 } from '../../types';
 
 const RUNS_POLL_MS = 60_000;
-const MANUAL_DEBOUNCE_MS = 10_000;
 const TERMINAL: WorkflowState[] = ['COMPLETED', 'FAILED', 'CANCELLED', 'TIMEOUT', 'NODE_FAILURE'];
 /** The happy path a run's timeline shows. */
 export const FLOW: WorkflowState[] = ['PENDING', 'ALLOCATED', 'STAGING', 'TRAINING', 'COPYING_RESULTS', 'COMPLETED'];
@@ -60,39 +60,12 @@ export const useLocalRuns = (s: ConnectionStatus) =>
  * Runs from this Mac, reconciled with SLURM. Polls every 60 s only while this screen is visible
  * and some run is still active; the backend single-flights and rate-limits regardless.
  */
-export function useRuns(status: ConnectionStatus) {
-  const qc = useQueryClient();
-  const key = runsKey(status);
-  const q = useQuery<RunsResponse>({
-    queryKey: key,
-    queryFn: () => api.workflowRefresh(false),
-    retry: false,
-    refetchInterval: (query) =>
-      (query.state.data?.runs ?? []).some((r) => !r.finalized && !!r.jobId) ? RUNS_POLL_MS : false,
-    refetchIntervalInBackground: false,
-    refetchOnWindowFocus: false,
-    staleTime: Infinity,
+export const useRuns = (status: ConnectionStatus) =>
+  usePolled<RunsResponse>({
+    queryKey: runsKey(status),
+    fetch: api.workflowRefresh,
+    pollMs: (d) => ((d?.runs ?? []).some((r) => !r.finalized && !!r.jobId) ? RUNS_POLL_MS : false),
   });
-  const [cooling, setCooling] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const manual = useMutation({
-    mutationFn: () => api.workflowRefresh(true),
-    onSuccess: (d) => qc.setQueryData(key, d),
-  });
-  return {
-    data: q.data,
-    error: q.error ?? manual.error,
-    refreshing: q.isFetching || manual.isPending,
-    refreshDisabled: manual.isPending || cooling,
-    refreshNow: () => {
-      if (manual.isPending || cooling) return;
-      setCooling(true);
-      timer.current = setTimeout(() => setCooling(false), MANUAL_DEBOUNCE_MS);
-      manual.mutate();
-    },
-  };
-}
 
 /** One run: its SLURM job detail and the actions on it (each reports success or its error as a note). */
 export function useRunDetail(status: ConnectionStatus, run: WorkflowRun) {

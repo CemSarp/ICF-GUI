@@ -641,7 +641,7 @@ input[type='radio'] {
   position: relative;
 }
 .page {
-  animation: page-in var(--dur-slow) var(--ease-out);
+  animation: page-in var(--dur-fast) var(--ease-out);
 }
 .page-title {
   margin-bottom: var(--s5);
@@ -1259,51 +1259,6 @@ pre.log {
   gap: var(--s2);
 }
 
-/* ---------- Choice rows (GPU types) ---------- */
-.gpu-choices {
-  border: 0;
-  padding: 0;
-  margin: 0 0 var(--s4);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.gpu-choices legend {
-  font-weight: 600;
-  font-size: 13px;
-  margin-bottom: 6px;
-}
-.gpu-choice {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: var(--s3);
-  align-items: center;
-  padding: 8px 14px;
-  min-height: 44px;
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  cursor: pointer;
-  transition:
-    border-color var(--dur-fast) var(--ease),
-    background var(--dur-fast) var(--ease);
-}
-.gpu-choice:hover {
-  background: color-mix(in srgb, var(--fill) 50%, transparent);
-}
-.gpu-choice.selected {
-  border-color: var(--primary-fill);
-  background: color-mix(in srgb, var(--primary-fill) 7%, transparent);
-}
-.gpu-choice-main {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0 6px;
-}
-.gpu-choice-nums {
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
 .acks {
   background: color-mix(in srgb, var(--warn) var(--tint), transparent);
   border-radius: 10px;
@@ -1623,13 +1578,6 @@ pre.log {
   .row-button {
     grid-template-columns: 1fr;
     gap: 2px;
-  }
-  .gpu-choice {
-    grid-template-columns: auto 1fr;
-  }
-  .gpu-choice-nums {
-    grid-column: 2;
-    text-align: left;
   }
   .diff {
     grid-template-columns: 1fr;

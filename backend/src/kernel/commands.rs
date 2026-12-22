@@ -5,7 +5,7 @@
 use super::{plan, script, KernelRequest, IDLE_MINUTES};
 use crate::commands::AppState;
 use crate::errors::{sanitize_text, AppError, AppResult, ErrorCode};
-use crate::jobs::commands::{ctx, live, take_preview, StoredPreview};
+use crate::jobs::commands::{ctx, live, stash_preview, take_preview, StoredPreview};
 use crate::jobs::parse::valid_job_id;
 use crate::jobs::remote::{cancel_script, precheck_message, Precheck};
 use crate::jobs::request::{checksum, format_time_limit, issue, Context, Issue};
@@ -22,7 +22,6 @@ use tokio::io::{AsyncBufRead, AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::ChildStdin;
 use tokio::sync::watch;
 
-const PREVIEW_TTL_MS: u64 = 15 * 60_000;
 /// One driver line (an output with an inline image is the largest); longer lines are dropped.
 pub const MAX_LINE: usize = 8 * 1024 * 1024;
 pub const MAX_CODE: usize = 1024 * 1024;
@@ -135,13 +134,7 @@ impl Running {
 #[tauri::command]
 pub async fn kernel_preview(state: State<'_, AppState>, request: KernelRequest) -> AppResult<KernelPreview> {
     let c = ctx(&state).await?;
-    let snap = state
-        .cache
-        .lock()
-        .await
-        .last
-        .clone()
-        .ok_or_else(|| AppError::invalid("Load cluster data first (Overview → Refresh), so the request can be checked against current partitions."))?;
+    let snap = state.snapshot("Load cluster data first (Overview → Refresh), so the request can be checked against current partitions.")?;
     let learned = state.receipts.lock().unwrap().partition_record(&c.profile_id, &c.user, &request.resources.partition);
     let (mut v, checks) = plan(&request, &Context { home: &c.home, snapshot: &snap, learned });
     let tag = random_hex(6);
@@ -152,26 +145,21 @@ pub async fn kernel_preview(state: State<'_, AppState>, request: KernelRequest) 
     let sum = checksum(&rendered);
     let command = if v.errors.is_empty() { script::display_command(&request, &tag) } else { String::new() };
     let preview_id = v.errors.is_empty().then(|| {
-        let id = random_hex(16);
-        let mut map = state.previews.lock().unwrap();
-        let now = now_ms();
-        map.retain(|_, p| now.saturating_sub(p.created_ms) < PREVIEW_TTL_MS);
-        map.insert(
-            id.clone(),
+        stash_preview(
+            &state,
             StoredPreview {
                 request: request.job_request(),
                 script: rendered,
                 tag: tag.clone(),
                 checksum: sum.clone(),
                 needs_ack: !v.acknowledgements.is_empty(),
-                created_ms: now,
+                created_ms: now_ms(),
                 profile_id: c.profile_id.clone(),
                 user: c.user.clone(),
                 workflow: None,
                 kernel: Some(Box::new(Pending { request: request.clone(), checks: checks.clone() })),
             },
-        );
-        id
+        )
     });
     Ok(KernelPreview {
         preview_id,
@@ -206,7 +194,7 @@ pub async fn kernel_start(
         return Err(AppError::invalid("This preview is not for a kernel. Review the kernel request again."));
     };
     // Re-validate against the newest snapshot immediately before starting.
-    let snap = state.cache.lock().await.last.clone().ok_or_else(|| AppError::invalid("Cluster data is no longer available. Refresh and review again."))?;
+    let snap = state.snapshot("Cluster data is no longer available. Refresh and review again.")?;
     let learned = state.receipts.lock().unwrap().partition_record(&c.profile_id, &c.user, &pending.request.resources.partition);
     if let Some(e) = plan(&pending.request, &Context { home: &c.home, snapshot: &snap, learned }).0.errors.first() {
         return Err(AppError::invalid(format!("Not started: {}", e.message)));

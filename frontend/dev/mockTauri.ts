@@ -246,7 +246,6 @@ const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
     fetched: true,
     inventoryRequests: 0,
   }),
-  cluster_get_node_detail: (a) => (demo.nodesById as Record<string, unknown>)[a.nodeId as string],
   jobs_receipts: () => [
     receipt({
       tag: 'r2',

@@ -11,7 +11,6 @@ const COMMANDS: &[&str] = &[
     "connection_forget_credentials",
     "connection_open_demo",
     "cluster_get_snapshot",
-    "cluster_get_node_detail",
     "cluster_clear_cache",
     "settings_get",
     "settings_set_poll_interval",

@@ -15,9 +15,7 @@ export type JobMode = 'script' | 'workflow';
 /** "What do you want to run?" on New job; each choice is handled by one of the two forms. */
 export type RunChoice = 'python' | 'bash' | 'commands' | 'session' | 'notebook' | 'smoke';
 
-/** A preset's job type for a choice, and back (`managed` is Python with Managed training). */
-export const presetChoiceOf = (c: RunChoice, managed: boolean): PresetChoice =>
-  c === 'python' && managed ? 'managed' : c;
+/** A preset's job type as a form choice (`managed` is Python with Managed training). */
 export const runChoiceOf = (p: PresetChoice): [RunChoice, boolean] => (p === 'managed' ? ['python', true] : [p, false]);
 
 /** Notebooks, the GPU test and managed Python training use the workflow; the rest are plain script jobs. */

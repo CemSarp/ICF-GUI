@@ -8,6 +8,7 @@ import type { CheckpointMode, ClusterSnapshot, ConnectionStatus, ImportResult } 
 import { Field as JobField, FieldError, GpuPicker, PathCard, PresetBar, ProjectEnvNote } from '../jobs/JobParts';
 import { PickRemote } from '../projects/RemoteBrowser';
 import { RunChoice } from '../jobs/RunChoice';
+import { SubmitResult } from '../jobs/SubmitResult';
 
 /** Fields in each folded section: a section opens by itself when one of its fields has a problem. */
 const DATA_FIELDS = ['datasets', 'scratchRoot', 'expectedOutputGib'];
@@ -172,68 +173,26 @@ export function TrainingWizard({
 
   if (result) {
     return (
-      <section className="card result" aria-live="polite">
-        {result.outcome === 'accepted' && (
-          <>
-            <h2>
-              <Badge tone="ok" glyph="✓">
-                Accepted
-              </Badge>{' '}
-              Job {result.jobId}
-            </h2>
-            <p>
-              SLURM queued the workflow. It runs on a compute node; this app only monitors it (closing the app does not
-              stop it). Results go to{' '}
-              <code>
-                {resultsRoot}/{effective.jobName}-{result.jobId}
-              </code>
-              .
-            </p>
-            <div className="actions start">
-              <button className="btn primary" onClick={() => onOpenRun(result.receipt.tag)}>
-                Monitor this run
-              </button>
-              <button className="btn" onClick={() => setResult(null)}>
-                New workflow
-              </button>
-            </div>
-          </>
-        )}
-        {result.outcome === 'rejected' && (
-          <>
-            <h2>
-              <Badge tone="bad" glyph="✕">
-                Not submitted
-              </Badge>
-            </h2>
-            <Notice tone="bad">{result.message}</Notice>
-            <button className="btn" onClick={() => setResult(null)}>
-              Edit workflow
-            </button>
-          </>
-        )}
-        {result.outcome === 'uncertain' && (
-          <>
-            <h2>
-              <Badge tone="warn" glyph="?">
-                Submission uncertain
-              </Badge>
-            </h2>
-            <Notice tone="warn" title="The job may or may not have been queued">
-              {result.message} The app never resubmits on its own. Check your jobs first.
-            </Notice>
-            {reconcileMsg && <Notice tone="info">{reconcileMsg}</Notice>}
-            <div className="actions start">
-              <button className="btn primary" onClick={() => void reconcile(result.receipt.tag)}>
-                Check my jobs for this submission
-              </button>
-              <button className="btn" onClick={() => setResult(null)}>
-                Back to the workflow
-              </button>
-            </div>
-          </>
-        )}
-      </section>
+      <SubmitResult
+        result={result}
+        what="workflow"
+        uncertain="The app never resubmits on its own. Check your jobs first."
+        reconcileMsg={reconcileMsg}
+        reconcile={reconcile}
+        onDismiss={() => setResult(null)}
+        actions={
+          <button className="btn primary" onClick={() => onOpenRun(result.receipt.tag)}>
+            Monitor this run
+          </button>
+        }
+      >
+        SLURM queued the workflow. It runs on a compute node; this app only monitors it (closing the app does not stop
+        it). Results go to{' '}
+        <code>
+          {resultsRoot}/{effective.jobName}-{result.outcome === 'accepted' && result.jobId}
+        </code>
+        .
+      </SubmitResult>
     );
   }
 

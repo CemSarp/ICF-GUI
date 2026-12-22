@@ -183,7 +183,6 @@ export const backend = {
       connection_profiles_list: () => [profile],
       settings_get: () => ({ pollIntervalSecs: 60 }),
       cluster_get_snapshot: () => snap,
-      cluster_get_node_detail: (a) => snapshot.nodesById[a.nodeId as string],
       connection_test_and_login: () => status,
       connection_answer_challenge: () => undefined,
       connection_forget_credentials: () => ({ ...profile, savedCredentials: [] }),

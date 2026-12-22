@@ -1,6 +1,6 @@
 # Security design
 
-Covers the app as of 0.8.0, including the GPU Workbench (ADR-040), the head node choice
+Covers the app as of 0.8.1, including the GPU Workbench (ADR-040), the head node choice
 (ADR-041) and the VPN hand-off to Tunnelblick (ADR-042). Decisions and their reasons are in [DECISIONS.md](DECISIONS.md).
 
 ## Threat model in one paragraph

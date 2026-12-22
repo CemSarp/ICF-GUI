@@ -28,6 +28,38 @@ impl<T> Default for Cache<T> {
 
 pub type SnapshotCache = Cache<ClusterSnapshot>;
 
+/// A cache shared by commands. `flight` is held across the scheduler query (single flight); `data`
+/// only for an instant, so reading the last good value never waits for SSH (ADR-043).
+pub struct Shared<T> {
+    pub flight: tokio::sync::Mutex<()>,
+    pub data: std::sync::Mutex<Cache<T>>,
+}
+
+impl<T> Default for Shared<T> {
+    fn default() -> Self {
+        Self { flight: Default::default(), data: Default::default() }
+    }
+}
+
+impl<T> Shared<T> {
+    /// Call with `flight` held: true if this caller should query the scheduler now.
+    pub fn begin(&self, now: u64, force: bool, interval_ms: u64) -> bool {
+        let mut c = self.data.lock().unwrap();
+        let fetch = decide(&c, now, force, interval_ms) == Decision::Fetch;
+        if fetch {
+            c.last_attempt_ms = Some(now);
+        }
+        fetch
+    }
+
+    /// Forget everything, after any query in flight has finished: a late result never lands in the
+    /// next session's cache.
+    pub async fn reset(&self) {
+        let _flight = self.flight.lock().await;
+        *self.data.lock().unwrap() = Cache::default();
+    }
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum Decision {
     UseCache,
@@ -164,6 +196,22 @@ mod tests {
         c.record_failure(60_000, AppError::internal("x"));
         // Within the poll interval since the last attempt: no request, failure or not.
         assert_eq!(decide(&c, 70_000, false, MIN), Decision::UseCache);
+    }
+
+    #[tokio::test]
+    async fn readers_do_not_wait_for_a_query_in_flight_but_reset_does() {
+        let s = Shared::<u8>::default();
+        s.data.lock().unwrap().record_success(7);
+        let flight = s.flight.lock().await;
+        assert!(s.begin(1_000, false, MIN));
+        assert!(!s.begin(1_001, false, MIN), "the attempt is recorded before the query is sent");
+        assert_eq!(s.data.lock().unwrap().last, Some(7));
+        let mut reset = std::pin::pin!(s.reset());
+        assert!(tokio::time::timeout(std::time::Duration::from_millis(20), &mut reset).await.is_err());
+        s.data.lock().unwrap().record_success(8); // the late result
+        drop(flight);
+        reset.await;
+        assert_eq!(s.data.lock().unwrap().last, None);
     }
 
     #[test]
