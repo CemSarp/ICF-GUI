@@ -149,6 +149,15 @@
       the release workflow was removed): downloaded zip passes `shasum -a 256 -c` and
       `codesign --verify --deep --strict`, version 0.6.0
 
+## v0.8.1 (faster screens, ADR-043)
+
+- [x] Frontend gates: lint, typecheck, 193 UI tests, production build
+- [x] Rust gates: fmt, clippy `--all-targets -D warnings`, tests
+- [x] Versions agree: `frontend/package.json`, `backend/Cargo.toml` (+ `Cargo.lock`), `backend/tauri.conf.json`
+- [ ] Live (owner): Review and submit respond at once while the cluster data is refreshing
+- [ ] Live (owner): disconnect during a refresh, connect again: no data or error from the old session
+- [ ] Merged to `main`, tagged `v0.8.1`, released with `scripts/release.sh`
+
 ## v0.8.0 (VPN at sign-in, ADR-042)
 
 - [x] Frontend gates: lint, typecheck, 193 UI tests, production build
