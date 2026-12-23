@@ -560,6 +560,19 @@ joins them; it adds no scheduler path, SSH path, editor or session system.
 - **One polling hook** (`usePolled`) for the snapshot, jobs and runs. None refetches on a browser
   "online" event (before, jobs and runs could); the interval and Refresh are the only triggers.
 
+## ADR-044 — Signing, and what a release reveals
+- **Developer ID when available.** `scripts/release.sh` signs with a "Developer ID Application" certificate
+  and notarizes if the Mac has one; otherwise it signs ad-hoc as before. Developer ID needs the paid Apple
+  Developer Program; a free Personal Team cannot issue one. The notarized path has not run yet.
+- **Never "Apple Development" for a release.** Its name contains the account's email address, which every
+  download would carry, and Gatekeeper on other Macs rejects it anyway. It is fine for a local install.
+- **Signing stays on the owner's Mac.** Certificate key and notary password live in the login Keychain;
+  CI has no secrets and a read-only token, so a pull request has nothing to steal.
+- **No build paths.** Releases up to 0.8.1 contain the builder's home folder path in Rust panic messages.
+  `--remap-path-prefix` removes it and the script refuses to publish an app that still has it.
+- **CI.** The frontend runs on Linux; only the Rust job needs a scarce Mac runner. Branch and tag pushes no
+  longer start duplicate runs.
+
 ## Open questions (need the user or Informatics)
 1. Exact prompt text of student.ssh.inf.ed.ac.uk and icf (password vs keyboard-interactive, MFA).
 2. Whether storing the university password in the Keychain is permitted by policy.

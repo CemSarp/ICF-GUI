@@ -6,6 +6,11 @@
 #   scripts/release.sh --draft                           # create a draft to review first
 #
 # Needs: a clean checkout at the tag vX.Y.Z, Rust + pnpm (see README), and `gh` signed in.
+#
+# Signing (ADR-044): with a "Developer ID Application" certificate in the login Keychain the app is
+# signed with it and notarized; without one it is ad-hoc signed. The certificate's key and the
+# notary password stay in the Keychain; nothing here reads or prints them. One-time setup:
+#   xcrun notarytool store-credentials icf-notary
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -26,14 +31,33 @@ git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null || { echo "P
 heading=$(grep -m 1 "^## \[$v\]" docs/CHANGELOG.md || true)
 [ -n "$heading" ] || { echo "No CHANGELOG section for $v" >&2; exit 1; }
 
+# Only a Developer ID: an "Apple Development" certificate would publish the account's email address
+# inside the app, and other Macs would still block it.
+identity=$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: .*\)"$/\1/p' | sed -n 1p)
+if [ -n "$identity" ]; then
+  xcrun notarytool history --keychain-profile icf-notary >/dev/null || { echo "No working notary credentials; run: xcrun notarytool store-credentials icf-notary" >&2; exit 1; }
+fi
+
+# Keep this Mac's home folder (user name) out of the paths compiled into the app.
+export RUSTFLAGS="--remap-path-prefix=$HOME=/build"
 (cd frontend && pnpm install --frozen-lockfile && pnpm tauri build)
 
 out=$(mktemp -d)
 app="backend/target/release/bundle/macos/ICF Control Center.app"
-# Not notarized: an ad-hoc signature, as for every release (users allow the first launch).
-codesign --force --deep --sign - "$app"
-codesign --verify --deep --strict --verbose=2 "$app"
+if grep -rqF "$HOME" "$app"; then echo "The app contains the path $HOME; not publishing it." >&2; exit 1; fi
 zip="ICF-Control-Center-$v-macOS-arm64.zip"
+if [ -n "$identity" ]; then
+  codesign --force --options runtime --timestamp --entitlements backend/Entitlements.plist --sign "$identity" "$app"
+  ditto -c -k --keepParent "$app" "$out/notarize.zip"
+  xcrun notarytool submit "$out/notarize.zip" --keychain-profile icf-notary --wait
+  rm "$out/notarize.zip"
+  xcrun stapler staple "$app" # fails unless Apple accepted the app
+  spctl --assess --type execute --verbose "$app"
+else
+  echo "No Developer ID certificate: ad-hoc signing (users must allow the first launch)."
+  codesign --force --deep --sign - "$app"
+fi
+codesign --verify --deep --strict --verbose=2 "$app"
 ditto -c -k --keepParent "$app" "$out/$zip"
 (cd "$out" && shasum -a 256 "$zip" | tee "$zip.sha256")
 
@@ -54,9 +78,11 @@ docs="https://github.com/$repo/blob/$tag/docs"
   echo "### ⬇️ Install"
   echo "1. Download **\`$zip\`** below and unzip it."
   echo "2. Move **ICF Control Center.app** to **Applications**, replacing the older version."
-  echo "3. The app is not notarized by Apple, so macOS blocks the first launch. Allow it once:"
-  echo "   - **System Settings → Privacy & Security → Open Anyway**, or"
-  echo "   - Terminal: \`xattr -dr com.apple.quarantine \"/Applications/ICF Control Center.app\"\`"
+  if [ -z "$identity" ]; then
+    echo "3. The app is not notarized by Apple, so macOS blocks the first launch. Allow it once:"
+    echo "   - **System Settings → Privacy & Security → Open Anyway**, or"
+    echo "   - Terminal: \`xattr -dr com.apple.quarantine \"/Applications/ICF Control Center.app\"\`"
+  fi
   echo
   echo "**Requirements:** an Apple Silicon Mac with macOS 13+, and an Informatics (DICE) account with ICF access."
   echo
