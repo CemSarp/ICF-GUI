@@ -1,21 +1,41 @@
 name: ci
 # Offline by default: no secrets, no network access to ICF, mock/fixture data only.
-on: [push, pull_request]
+# One run per change: pull requests, and main after a merge. Tags point at a main commit already tested.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  test:
-    runs-on: macos-15
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run: { working-directory: frontend }
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
         with: { package_json_file: frontend/package.json }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: pnpm, cache-dependency-path: frontend/pnpm-lock.yaml }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint && pnpm typecheck && pnpm test && pnpm build
+  # The only job that needs a Mac (Keychain, macOS ssh/tar/bash). GitHub's Apple Silicon runners are
+  # scarce: "not acquired by Runner" means no Mac was free, not that a test failed. Re-run it then.
+  backend:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with: { components: 'rustfmt, clippy' }
-      - working-directory: frontend
-        run: pnpm install --frozen-lockfile
-      - working-directory: frontend
-        run: pnpm lint && pnpm typecheck && pnpm test && pnpm build
+      # Tauri needs the built frontend to exist at compile time; the tests never open it.
+      - run: mkdir -p frontend/dist && echo '<!doctype html>' > frontend/dist/index.html
       # Throwaway venv so the interactive-kernel relay test runs the real driver + ipykernel.
       - run: python3 -m venv "$RUNNER_TEMP/kvenv" && "$RUNNER_TEMP/kvenv/bin/pip" install -q ipykernel && echo "ICFCC_TEST_PYTHON=$RUNNER_TEMP/kvenv/bin/python" >> "$GITHUB_ENV"
       - working-directory: backend
